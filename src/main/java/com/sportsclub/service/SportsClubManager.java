@@ -42,23 +42,43 @@ public class SportsClubManager {
     private int nextPaymentNum = 1;
 
     public String nextMemberId() {
-        return String.format("MEM-%03d", nextMemberNum++);
+        String id;
+        do {
+            id = String.format("MEM-%03d", nextMemberNum++);
+        } while (members.containsKey(id));
+        return id;
     }
 
     public String nextCoachId() {
-        return String.format("COA-%03d", nextCoachNum++);
+        String id;
+        do {
+            id = String.format("COA-%03d", nextCoachNum++);
+        } while (coaches.containsKey(id));
+        return id;
     }
 
     public String nextActivityId() {
-        return String.format("ACT-%03d", nextActivityNum++);
+        String id;
+        do {
+            id = String.format("ACT-%03d", nextActivityNum++);
+        } while (activities.containsKey(id));
+        return id;
     }
 
     public String nextScheduleId() {
-        return String.format("SCH-%03d", nextScheduleNum++);
+        String id;
+        do {
+            id = String.format("SCH-%03d", nextScheduleNum++);
+        } while (schedules.containsKey(id));
+        return id;
     }
 
     public String nextPaymentId() {
-        return String.format("PAY-%03d", nextPaymentNum++);
+        String id;
+        do {
+            id = String.format("PAY-%03d", nextPaymentNum++);
+        } while (payments.containsKey(id));
+        return id;
     }
 
     // ======================== Members ========================
@@ -102,6 +122,20 @@ public class SportsClubManager {
         }
         members.put(vip.getId(), vip);
         return vip;
+    }
+
+    public Member demoteToRegular(String memberId) throws ClubException {
+        Member current = findMemberById(memberId);
+        if (!(current instanceof VipMember)) {
+            throw new ClubException("'" + current.getName() + "' is already a Regular Member.");
+        }
+        Member regular = new Member(
+                current.getId(), current.getName(), current.getEmail(), current.getPhone());
+        for (String activityId : current.getEnrolledActivityIds()) {
+            regular.addEnrolledActivity(activityId);
+        }
+        members.put(regular.getId(), regular);
+        return regular;
     }
 
     public void removeMember(String memberId) throws EntityNotFoundException {

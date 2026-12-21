@@ -168,6 +168,37 @@ class SportsClubManagerTest {
     }
 
     @Test
+    @DisplayName("demoteToRegular converts VIP back to Regular keeping ID and enrollments")
+    void demoteToRegularPreservesState() throws ClubException {
+        manager.enrollMemberInActivity(m1.getId(), yoga.getId());
+        VipMember vip = manager.upgradeToVip(m1.getId(), 20.0);
+        assertTrue(vip.isEnrolledIn(yoga.getId()));
+
+        Member regular = manager.demoteToRegular(m1.getId());
+        assertEquals(m1.getId(), regular.getId());
+        assertFalse(regular instanceof VipMember);
+        assertEquals("Regular", regular.getTier());
+        assertEquals(0.0, regular.getDiscountRate());
+        assertTrue(regular.isEnrolledIn(yoga.getId()));
+
+        assertThrows(ClubException.class, () -> manager.demoteToRegular(m1.getId()));
+        assertThrows(EntityNotFoundException.class, () -> manager.demoteToRegular("MEM-404"));
+
+        // Can re-upgrade afterwards
+        VipMember reUpgraded = manager.upgradeToVip(m1.getId(), 30.0);
+        assertEquals(30.0, reUpgraded.getDiscountRate());
+        assertTrue(reUpgraded.isEnrolledIn(yoga.getId()));
+    }
+
+    @Test
+    @DisplayName("nextMemberId skips manually registered IDs to prevent collisions")
+    void nextMemberIdSkipsCollisions() throws ClubException {
+        SportsClubManager fresh = new SportsClubManager();
+        fresh.addMember(new Member("MEM-001", "Manual", "manual@club.edu", "0100-000"));
+        assertEquals("MEM-002", fresh.nextMemberId());
+    }
+
+    @Test
     @DisplayName("loadSampleData populates a valid conflict-free dataset")
     void loadsSampleDataCleanly() {
         manager.loadSampleData();

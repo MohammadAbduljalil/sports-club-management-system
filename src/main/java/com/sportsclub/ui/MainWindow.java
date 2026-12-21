@@ -44,6 +44,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 
 /**
  * Simplified single-window JavaFX UI using a clean 5-tab TabPane layout.
@@ -72,6 +73,8 @@ public class MainWindow extends BorderPane {
     private final ComboBox<Member> payMemberBox = new ComboBox<>();
     private final ComboBox<Object> payActivityBox = new ComboBox<>();
     private final Label paySummaryLabel = new Label();
+    private Runnable autoFillPaymentFields = () -> {};
+    private boolean refreshing;
 
     public MainWindow(SportsClubManager manager) {
         this.manager = manager;
@@ -136,6 +139,10 @@ public class MainWindow extends BorderPane {
         sortBox.setItems(FXCollections.observableArrayList(
                 "Fee Low → High (Comparable)", "Name A–Z", "Fee High → Low"));
         sortBox.setValue("Fee Low → High (Comparable)");
+        sortBox.setOnAction(e -> {
+            refreshActivities();
+            setStatus("Sorted via GenericSorter: " + sortBox.getValue());
+        });
 
         Button sortBtn = new Button("Sort");
         sortBtn.getStyleClass().add("btn-primary");
@@ -166,6 +173,7 @@ public class MainWindow extends BorderPane {
         TextField feeField = prompt("Base Fee", 75);
         TextField capField = prompt("Capacity", 70);
         TextField extraField = prompt("Team Size (2+)", 100);
+        extraField.setText("5");
         CheckBox flagCheck = new CheckBox("Referee (+$15)");
 
         typeBox.setOnAction(e -> {
@@ -195,16 +203,25 @@ public class MainWindow extends BorderPane {
         addBtn.getStyleClass().add("btn-primary");
         addBtn.setOnAction(e -> {
             try {
-                String id = manager.nextActivityId();
                 double base = parseDouble(feeField.getText(), "Base Fee");
                 int cap = parseInt(capField.getText(), "Capacity");
-                SportsActivity activity = switch (typeBox.getValue()) {
-                    case "Fitness Class" -> new FitnessClass(id, nameField.getText(), base, cap,
-                            "Main Studio", parseInt(extraField.getText(), "Minutes"), flagCheck.isSelected() ? 25.0 : 0.0);
-                    case "Swimming" -> new SwimmingActivity(id, nameField.getText(), base, cap,
-                            parseDouble(extraField.getText(), "Depth"), flagCheck.isSelected(), 20.0);
-                    default -> new TeamSport(id, nameField.getText(), base, cap,
-                            parseInt(extraField.getText(), "Team Size"), flagCheck.isSelected());
+                String type = typeBox.getValue();
+                SportsActivity activity = switch (type) {
+                    case "Fitness Class" -> {
+                        int minutes = parseInt(extraField.getText(), "Minutes");
+                        yield new FitnessClass(manager.nextActivityId(), nameField.getText(), base, cap,
+                                "Main Studio", minutes, flagCheck.isSelected() ? 25.0 : 0.0);
+                    }
+                    case "Swimming" -> {
+                        double depth = parseDouble(extraField.getText(), "Depth");
+                        yield new SwimmingActivity(manager.nextActivityId(), nameField.getText(), base, cap,
+                                depth, flagCheck.isSelected(), 20.0);
+                    }
+                    default -> {
+                        int teamSize = parseInt(extraField.getText(), "Team Size");
+                        yield new TeamSport(manager.nextActivityId(), nameField.getText(), base, cap,
+                                teamSize, flagCheck.isSelected());
+                    }
                 };
                 manager.addActivity(activity);
                 nameField.clear();
@@ -237,11 +254,15 @@ public class MainWindow extends BorderPane {
         Button enrollBtn = new Button("Enroll Member");
         enrollBtn.setOnAction(e -> handleEnrollMember());
 
+        Button unenrollBtn = new Button("Unenroll Member");
+        unenrollBtn.setOnAction(e -> handleUnenrollMember());
+
         Button deleteBtn = new Button("Delete");
         deleteBtn.getStyleClass().add("btn-danger");
         deleteBtn.setOnAction(e -> {
             SportsActivity sel = activitiesTable.getSelectionModel().getSelectedItem();
             if (sel == null) {
+                showInfo("No Selection", "Please select an activity to delete.");
                 return;
             }
             try {
@@ -253,7 +274,7 @@ public class MainWindow extends BorderPane {
             }
         });
 
-        HBox actions = new HBox(8, detailsBtn, discountBtn, enrollBtn, deleteBtn);
+        HBox actions = new HBox(8, detailsBtn, discountBtn, enrollBtn, unenrollBtn, deleteBtn);
 
         VBox box = new VBox(10, topRow, activitiesTable, addRow, actions);
         box.setPadding(new Insets(12));
@@ -313,6 +334,39 @@ public class MainWindow extends BorderPane {
         });
     }
 
+    private void handleUnenrollMember() {
+        SportsActivity sel = activitiesTable.getSelectionModel().getSelectedItem();
+        if (sel == null) {
+            showInfo("Select Activity", "Please select an activity first.");
+            return;
+        }
+        List<Member> enrolled = new ArrayList<>();
+        for (String memberId : sel.getEnrolledMemberIds()) {
+            try {
+                enrolled.add(manager.findMemberById(memberId));
+            } catch (ClubException ignored) {
+                // Skip if member no longer exists.
+            }
+        }
+        if (enrolled.isEmpty()) {
+            showInfo("No Enrolled Members", "No members are currently enrolled in " + sel.getName() + ".");
+            return;
+        }
+        ChoiceDialog<Member> dialog = new ChoiceDialog<>(enrolled.get(0), enrolled);
+        dialog.setTitle("Unenroll Member");
+        dialog.setHeaderText("Unenroll from " + sel.getName());
+        dialog.setContentText("Member:");
+        dialog.showAndWait().ifPresent(m -> {
+            try {
+                manager.unenrollMemberFromActivity(m.getId(), sel.getId());
+                refreshAll();
+                setStatus("Unenrolled " + m.getName() + " from " + sel.getName());
+            } catch (ClubException ex) {
+                showError("Unenroll Failed", ex.getMessage());
+            }
+        });
+    }
+
     // ======================== 2. Members Tab ========================
 
     private VBox buildMembersTab() {
@@ -341,11 +395,15 @@ public class MainWindow extends BorderPane {
         addBtn.getStyleClass().add("btn-primary");
         addBtn.setOnAction(e -> {
             try {
-                String id = manager.nextMemberId();
-                Member m = vipCheck.isSelected()
-                        ? new VipMember(id, nameField.getText(), emailField.getText(), phoneField.getText(),
-                        parseDouble(discountField.getText(), "Discount %"))
-                        : new Member(id, nameField.getText(), emailField.getText(), phoneField.getText());
+                Member m;
+                if (vipCheck.isSelected()) {
+                    double discount = parseDouble(discountField.getText(), "Discount %");
+                    m = new VipMember(manager.nextMemberId(), nameField.getText(),
+                            emailField.getText(), phoneField.getText(), discount);
+                } else {
+                    m = new Member(manager.nextMemberId(), nameField.getText(),
+                            emailField.getText(), phoneField.getText());
+                }
                 manager.addMember(m);
                 nameField.clear();
                 emailField.clear();
@@ -360,10 +418,39 @@ public class MainWindow extends BorderPane {
         HBox addRow = new HBox(8, nameField, emailField, phoneField, vipCheck, discountField, addBtn);
         addRow.setAlignment(Pos.CENTER_LEFT);
 
+        Button detailsBtn = new Button("Details");
+        detailsBtn.setOnAction(e -> {
+            Member sel = membersTable.getSelectionModel().getSelectedItem();
+            if (sel == null) {
+                showInfo("Select Member", "Please select a member first.");
+                return;
+            }
+            StringBuilder sb = new StringBuilder(sel.getDetails());
+            sb.append("\n\nEnrolled Activities:");
+            if (sel.getEnrolledActivityIds().isEmpty()) {
+                sb.append("\n(None)");
+            } else {
+                for (String activityId : sel.getEnrolledActivityIds()) {
+                    try {
+                        SportsActivity a = manager.findActivityById(activityId);
+                        sb.append("\n - ").append(a.getName()).append(" (").append(a.getCategory()).append(")");
+                    } catch (ClubException ignored) {
+                        sb.append("\n - ").append(activityId);
+                    }
+                }
+            }
+            showTextDialog("Member Details — " + sel.getName(), sb.toString());
+        });
+
         Button upgradeBtn = new Button("Upgrade to VIP");
         upgradeBtn.setOnAction(e -> {
             Member sel = membersTable.getSelectionModel().getSelectedItem();
             if (sel == null) {
+                showInfo("Select Member", "Please select a member first.");
+                return;
+            }
+            if (sel instanceof VipMember) {
+                showInfo("Already VIP", sel.getName() + " is already a VIP Member.");
                 return;
             }
             TextInputDialog dialog = new TextInputDialog("20");
@@ -381,11 +468,32 @@ public class MainWindow extends BorderPane {
             });
         });
 
+        Button demoteBtn = new Button("Demote to Regular");
+        demoteBtn.setOnAction(e -> {
+            Member sel = membersTable.getSelectionModel().getSelectedItem();
+            if (sel == null) {
+                showInfo("Select Member", "Please select a member first.");
+                return;
+            }
+            if (!(sel instanceof VipMember)) {
+                showInfo("Already Regular", sel.getName() + " is already a Regular Member.");
+                return;
+            }
+            try {
+                manager.demoteToRegular(sel.getId());
+                refreshAll();
+                setStatus("Demoted " + sel.getName() + " to Regular Member.");
+            } catch (ClubException ex) {
+                showError("Demote Failed", ex.getMessage());
+            }
+        });
+
         Button deleteBtn = new Button("Delete");
         deleteBtn.getStyleClass().add("btn-danger");
         deleteBtn.setOnAction(e -> {
             Member sel = membersTable.getSelectionModel().getSelectedItem();
             if (sel == null) {
+                showInfo("No Selection", "Please select a member to delete.");
                 return;
             }
             try {
@@ -397,7 +505,7 @@ public class MainWindow extends BorderPane {
             }
         });
 
-        HBox actions = new HBox(8, upgradeBtn, deleteBtn);
+        HBox actions = new HBox(8, detailsBtn, upgradeBtn, demoteBtn, deleteBtn);
         VBox box = new VBox(10, membersTable, addRow, actions);
         box.setPadding(new Insets(12));
         return box;
@@ -427,8 +535,9 @@ public class MainWindow extends BorderPane {
         addBtn.getStyleClass().add("btn-primary");
         addBtn.setOnAction(e -> {
             try {
+                double rate = parseDouble(rateField.getText(), "Rate/hr");
                 Coach c = new Coach(manager.nextCoachId(), nameField.getText(), emailField.getText(),
-                        phoneField.getText(), specField.getText(), parseDouble(rateField.getText(), "Rate/hr"));
+                        phoneField.getText(), specField.getText(), rate);
                 manager.addCoach(c);
                 nameField.clear();
                 emailField.clear();
@@ -447,6 +556,7 @@ public class MainWindow extends BorderPane {
         deleteBtn.setOnAction(e -> {
             Coach sel = coachesTable.getSelectionModel().getSelectedItem();
             if (sel == null) {
+                showInfo("No Selection", "Please select a coach to delete.");
                 return;
             }
             try {
@@ -480,15 +590,15 @@ public class MainWindow extends BorderPane {
         schedulesTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         VBox.setVgrow(schedulesTable, Priority.ALWAYS);
 
-        schedActivityBox.setPrefWidth(190);
-        schedCoachBox.setPrefWidth(155);
+        schedActivityBox.setPrefWidth(165);
+        schedCoachBox.setPrefWidth(140);
         ComboBox<DayOfWeek> dayBox = new ComboBox<>(FXCollections.observableArrayList(DayOfWeek.values()));
         dayBox.setValue(DayOfWeek.SUNDAY);
-        TextField startField = prompt("Start HH:mm", 85);
+        TextField startField = prompt("Start HH:mm", 75);
         startField.setText("10:00");
-        TextField endField = prompt("End HH:mm", 85);
+        TextField endField = prompt("End HH:mm", 75);
         endField.setText("11:30");
-        TextField facField = prompt("Facility", 115);
+        TextField facField = prompt("Facility", 105);
 
         Button addBtn = new Button("Add Schedule");
         addBtn.getStyleClass().add("btn-primary");
@@ -512,6 +622,7 @@ public class MainWindow extends BorderPane {
         deleteBtn.setOnAction(e -> {
             Schedule sel = schedulesTable.getSelectionModel().getSelectedItem();
             if (sel == null) {
+                showInfo("No Selection", "Please select a schedule to delete.");
                 return;
             }
             try {
@@ -549,18 +660,19 @@ public class MainWindow extends BorderPane {
         paymentsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         VBox.setVgrow(paymentsTable, Priority.ALWAYS);
 
-        payMemberBox.setPrefWidth(160);
-        payActivityBox.setPrefWidth(185);
+        payMemberBox.setPrefWidth(145);
+        payActivityBox.setPrefWidth(160);
         ComboBox<Payment.Method> methodBox = new ComboBox<>(FXCollections.observableArrayList(Payment.Method.values()));
+        methodBox.setPrefWidth(85);
         methodBox.setValue(Payment.Method.CASH);
-        TextField amountField = prompt("Amount", 80);
+        TextField amountField = prompt("Amount", 70);
         amountField.setText("50.00");
-        TextField discountField = prompt("Disc %", 65);
+        TextField discountField = prompt("Disc %", 55);
         discountField.setText("0");
-        TextField descField = prompt("Description", 160);
+        TextField descField = prompt("Description", 135);
         descField.setText("Membership fee");
 
-        Runnable autoFill = () -> {
+        autoFillPaymentFields = () -> {
             Member m = payMemberBox.getValue();
             SportsActivity a = payActivityBox.getValue() instanceof SportsActivity sa ? sa : null;
             if (m != null) {
@@ -571,8 +683,16 @@ public class MainWindow extends BorderPane {
                 descField.setText(a != null ? a.getName() + " fee" : m.getTier() + " membership fee");
             }
         };
-        payMemberBox.setOnAction(e -> autoFill.run());
-        payActivityBox.setOnAction(e -> autoFill.run());
+        payMemberBox.setOnAction(e -> {
+            if (!refreshing) {
+                autoFillPaymentFields.run();
+            }
+        });
+        payActivityBox.setOnAction(e -> {
+            if (!refreshing) {
+                autoFillPaymentFields.run();
+            }
+        });
 
         Button recordBtn = new Button("Record Payment");
         recordBtn.getStyleClass().add("btn-primary");
@@ -580,10 +700,10 @@ public class MainWindow extends BorderPane {
             try {
                 Member m = payMemberBox.getValue();
                 SportsActivity a = payActivityBox.getValue() instanceof SportsActivity sa ? sa : null;
+                double amount = parseDouble(amountField.getText(), "Amount");
+                double discount = parseDouble(discountField.getText(), "Discount %");
                 Payment p = new Payment(manager.nextPaymentId(), m, a, methodBox.getValue(),
-                        parseDouble(amountField.getText(), "Amount"),
-                        parseDouble(discountField.getText(), "Discount %"),
-                        descField.getText());
+                        amount, discount, descField.getText());
                 manager.recordPayment(p);
                 refreshAll();
                 showTextDialog("Payment Receipt", p.getReceipt());
@@ -599,9 +719,11 @@ public class MainWindow extends BorderPane {
         Button receiptBtn = new Button("Receipt");
         receiptBtn.setOnAction(e -> {
             Payment sel = paymentsTable.getSelectionModel().getSelectedItem();
-            if (sel != null) {
-                showTextDialog("Receipt — " + sel.getId(), sel.getReceipt());
+            if (sel == null) {
+                showInfo("No Selection", "Please select a payment to view its receipt.");
+                return;
             }
+            showTextDialog("Receipt — " + sel.getId(), sel.getReceipt());
         });
 
         Button refundBtn = new Button("Refund");
@@ -609,6 +731,7 @@ public class MainWindow extends BorderPane {
         refundBtn.setOnAction(e -> {
             Payment sel = paymentsTable.getSelectionModel().getSelectedItem();
             if (sel == null) {
+                showInfo("No Selection", "Please select a payment to refund.");
                 return;
             }
             try {
@@ -628,40 +751,58 @@ public class MainWindow extends BorderPane {
     // ======================== Refresh & Helpers ========================
 
     private void refreshAll() {
-        summaryLabel.setText(String.format(Locale.ROOT,
-                "Members: %d  |  Coaches: %d  |  Activities: %d  |  Schedules: %d  |  Revenue: %s",
-                manager.getAllMembers().size(), manager.getAllCoaches().size(),
-                manager.getAllActivities().size(), manager.getAllSchedules().size(),
-                money(manager.getTotalRevenue())));
+        refreshing = true;
+        try {
+            summaryLabel.setText(String.format(Locale.ROOT,
+                    "Members: %d  |  Coaches: %d  |  Activities: %d  |  Schedules: %d  |  Revenue: %s",
+                    manager.getAllMembers().size(), manager.getAllCoaches().size(),
+                    manager.getAllActivities().size(), manager.getAllSchedules().size(),
+                    money(manager.getTotalRevenue())));
 
-        refreshActivities();
-        membersTable.setItems(FXCollections.observableArrayList(manager.getAllMembers()));
-        coachesTable.setItems(FXCollections.observableArrayList(manager.getAllCoaches()));
-        schedulesTable.setItems(FXCollections.observableArrayList(manager.getAllSchedules()));
-        paymentsTable.setItems(FXCollections.observableArrayList(manager.getAllPayments()));
-        paySummaryLabel.setText(String.format(Locale.ROOT,
-                "Total Revenue (Paid): %s   |   Total Refunded: %s",
-                money(manager.getTotalRevenue()), money(manager.getTotalRefunded())));
+            refreshActivities();
 
-        // Refresh dropdowns
-        schedActivityBox.setItems(FXCollections.observableArrayList(manager.getAllActivities()));
-        if (schedActivityBox.getValue() == null && !manager.getAllActivities().isEmpty()) {
-            schedActivityBox.setValue(manager.getAllActivities().get(0));
-        }
-        schedCoachBox.setItems(FXCollections.observableArrayList(manager.getAllCoaches()));
-        if (schedCoachBox.getValue() == null && !manager.getAllCoaches().isEmpty()) {
-            schedCoachBox.setValue(manager.getAllCoaches().get(0));
-        }
-        payMemberBox.setItems(FXCollections.observableArrayList(manager.getAllMembers()));
-        if (payMemberBox.getValue() == null && !manager.getAllMembers().isEmpty()) {
-            payMemberBox.setValue(manager.getAllMembers().get(0));
-        }
-        List<Object> payChoices = new ArrayList<>();
-        payChoices.add("Membership Fee");
-        payChoices.addAll(manager.getAllActivities());
-        payActivityBox.setItems(FXCollections.observableArrayList(payChoices));
-        if (payActivityBox.getValue() == null) {
-            payActivityBox.setValue("Membership Fee");
+            membersTable.getItems().setAll(manager.getAllMembers());
+            membersTable.refresh();
+
+            coachesTable.getItems().setAll(manager.getAllCoaches());
+            coachesTable.refresh();
+
+            schedulesTable.getItems().setAll(manager.getAllSchedules());
+            schedulesTable.refresh();
+
+            paymentsTable.getItems().setAll(manager.getAllPayments());
+            paymentsTable.refresh();
+
+            paySummaryLabel.setText(String.format(Locale.ROOT,
+                    "Total Revenue (Paid): %s   |   Total Refunded: %s",
+                    money(manager.getTotalRevenue()), money(manager.getTotalRefunded())));
+
+            // Sync dropdowns with fresh object instances so upgrades/demotions/resets reflect immediately.
+            syncComboBox(schedActivityBox, manager.getAllActivities(), SportsActivity::getId);
+            syncComboBox(schedCoachBox, manager.getAllCoaches(), Coach::getId);
+            syncComboBox(payMemberBox, manager.getAllMembers(), Member::getId);
+
+            Object prevPayActivity = payActivityBox.getValue();
+            String prevActId = prevPayActivity instanceof SportsActivity sa ? sa.getId() : null;
+            List<Object> payChoices = new ArrayList<>();
+            payChoices.add("Membership Fee");
+            payChoices.addAll(manager.getAllActivities());
+            payActivityBox.getItems().setAll(payChoices);
+            Object freshPayAct = "Membership Fee";
+            if (prevActId != null) {
+                for (SportsActivity a : manager.getAllActivities()) {
+                    if (a.getId().equals(prevActId)) {
+                        freshPayAct = a;
+                        break;
+                    }
+                }
+            }
+            payActivityBox.setValue(null);
+            payActivityBox.setValue(freshPayAct);
+
+            autoFillPaymentFields.run();
+        } finally {
+            refreshing = false;
         }
     }
 
@@ -682,7 +823,28 @@ public class MainWindow extends BorderPane {
         } else {
             GenericSorter.sort(list);
         }
-        activitiesTable.setItems(FXCollections.observableArrayList(list));
+        activitiesTable.getItems().setAll(list);
+        activitiesTable.refresh();
+    }
+
+    private static <T> void syncComboBox(ComboBox<T> box, List<T> freshItems, Function<T, String> idExtractor) {
+        T previous = box.getValue();
+        String previousId = previous != null ? idExtractor.apply(previous) : null;
+        box.getItems().setAll(freshItems);
+        T freshSelection = null;
+        if (previousId != null) {
+            for (T item : freshItems) {
+                if (previousId.equals(idExtractor.apply(item))) {
+                    freshSelection = item;
+                    break;
+                }
+            }
+        }
+        if (freshSelection == null && !freshItems.isEmpty()) {
+            freshSelection = freshItems.get(0);
+        }
+        box.setValue(null);
+        box.setValue(freshSelection);
     }
 
     private void setStatus(String msg) {
