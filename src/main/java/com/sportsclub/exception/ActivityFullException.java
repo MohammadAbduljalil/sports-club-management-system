@@ -1,24 +1,11 @@
 package com.sportsclub.exception;
 
 /**
- * Thrown when attempting to enroll a member into a full sports activity or schedule.
+ * Thrown when attempting to enroll a member in an activity that has reached capacity.
  */
 public class ActivityFullException extends ClubException {
 
-    private final String activityName;
-    private final int maxCapacity;
-
     public ActivityFullException(String activityName, int maxCapacity) {
-        super("'" + activityName + "' has reached its maximum capacity of " + maxCapacity + ".");
-        this.activityName = activityName;
-        this.maxCapacity = maxCapacity;
-    }
-
-    public String getActivityName() {
-        return activityName;
-    }
-
-    public int getMaxCapacity() {
-        return maxCapacity;
+        super("'" + activityName + "' is full (max capacity: " + maxCapacity + ").");
     }
 }

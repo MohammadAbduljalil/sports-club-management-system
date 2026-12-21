@@ -1,4 +1,4 @@
-package com.sportsclub.util;
+package com.sportsclub.service;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -6,48 +6,37 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Generic stable Merge Sort utility satisfying the project requirement to sort
- * domain objects (such as SportsActivity instances) using a generic sort method.
+ * Generic stable Merge Sort utility used to sort SportsActivity objects (and any Comparable type).
  */
 public final class GenericSorter {
 
     private GenericSorter() {
     }
 
-    /**
-     * Sorts a list in-place in ascending natural order using stable Merge Sort.
-     */
     public static <E extends Comparable<? super E>> void sort(List<E> list) {
         validateList(list);
         sort(list, Comparator.naturalOrder());
     }
 
-    /**
-     * Sorts a list in-place according to the provided comparator using stable Merge Sort.
-     */
     public static <E> void sort(List<E> list, Comparator<? super E> comparator) {
         validateList(list);
         if (comparator == null) {
             throw new IllegalArgumentException("Comparator cannot be null.");
         }
-        int n = list.size();
-        if (n <= 1) {
+        if (list.size() <= 1) {
             return;
         }
         List<E> buffer = new ArrayList<>(list);
-        mergeSortList(list, buffer, 0, n - 1, comparator);
+        mergeSortList(list, buffer, 0, list.size() - 1, comparator);
     }
 
-    /**
-     * Sorts an array in-place in ascending natural order using stable Merge Sort.
-     */
     public static <E extends Comparable<? super E>> void sort(E[] array) {
         if (array == null) {
-            throw new IllegalArgumentException("Array to sort cannot be null.");
+            throw new IllegalArgumentException("Array cannot be null.");
         }
         for (int i = 0; i < array.length; i++) {
             if (array[i] == null) {
-                throw new IllegalArgumentException("Array contains a null element at index " + i + ".");
+                throw new IllegalArgumentException("Array contains null at index " + i + ".");
             }
         }
         if (array.length <= 1) {
@@ -57,26 +46,13 @@ public final class GenericSorter {
         mergeSortArray(array, buffer, 0, array.length - 1);
     }
 
-    /**
-     * Returns true if the given list is sorted in non-decreasing natural order.
-     */
-    public static <E extends Comparable<? super E>> boolean isSorted(List<E> list) {
-        validateList(list);
-        for (int i = 1; i < list.size(); i++) {
-            if (list.get(i - 1).compareTo(list.get(i)) > 0) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     private static <E> void validateList(List<E> list) {
         if (list == null) {
-            throw new IllegalArgumentException("List to sort cannot be null.");
+            throw new IllegalArgumentException("List cannot be null.");
         }
         for (int i = 0; i < list.size(); i++) {
             if (list.get(i) == null) {
-                throw new IllegalArgumentException("List contains a null element at index " + i + ".");
+                throw new IllegalArgumentException("List contains null at index " + i + ".");
             }
         }
     }
@@ -90,7 +66,6 @@ public final class GenericSorter {
         mergeSortList(list, buffer, left, mid, comparator);
         mergeSortList(list, buffer, mid + 1, right, comparator);
 
-        // Copy current range into buffer, then merge stably back into list.
         for (int i = left; i <= right; i++) {
             buffer.set(i, list.get(i));
         }

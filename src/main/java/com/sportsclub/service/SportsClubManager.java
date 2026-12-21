@@ -1,37 +1,31 @@
 package com.sportsclub.service;
 
-import com.sportsclub.exception.ActivityFullException;
-import com.sportsclub.exception.AlreadyEnrolledException;
 import com.sportsclub.exception.ClubException;
-import com.sportsclub.exception.DuplicateEntityException;
 import com.sportsclub.exception.EntityNotFoundException;
-import com.sportsclub.exception.InvalidInputException;
-import com.sportsclub.exception.InvalidPaymentException;
 import com.sportsclub.exception.ScheduleConflictException;
-import com.sportsclub.model.activity.SportsActivity;
-import com.sportsclub.model.interfaces.Certifiable;
-import com.sportsclub.model.interfaces.Discountable;
-import com.sportsclub.model.payment.Payment;
-import com.sportsclub.model.payment.PaymentStatus;
-import com.sportsclub.model.person.Coach;
-import com.sportsclub.model.person.Member;
-import com.sportsclub.model.person.Person;
-import com.sportsclub.model.person.VipMember;
-import com.sportsclub.model.schedule.Schedule;
-import com.sportsclub.util.GenericSorter;
-import com.sportsclub.util.IdGenerator;
-import com.sportsclub.util.ValidationUtil;
+import com.sportsclub.model.Coach;
+import com.sportsclub.model.Discountable;
+import com.sportsclub.model.FitnessClass;
+import com.sportsclub.model.Member;
+import com.sportsclub.model.Payment;
+import com.sportsclub.model.Person;
+import com.sportsclub.model.Schedule;
+import com.sportsclub.model.SportsActivity;
+import com.sportsclub.model.SwimmingActivity;
+import com.sportsclub.model.TeamSport;
+import com.sportsclub.model.VipMember;
 
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
- * Central service coordinator managing members, coaches, sports activities, schedules, and payments.
+ * Central manager holding all club records, enforcing business rules, and providing generic sorting.
  */
 public class SportsClubManager {
 
@@ -41,21 +35,47 @@ public class SportsClubManager {
     private final Map<String, Schedule> schedules = new LinkedHashMap<>();
     private final Map<String, Payment> payments = new LinkedHashMap<>();
 
+    private int nextMemberNum = 1;
+    private int nextCoachNum = 1;
+    private int nextActivityNum = 1;
+    private int nextScheduleNum = 1;
+    private int nextPaymentNum = 1;
+
+    public String nextMemberId() {
+        return String.format("MEM-%03d", nextMemberNum++);
+    }
+
+    public String nextCoachId() {
+        return String.format("COA-%03d", nextCoachNum++);
+    }
+
+    public String nextActivityId() {
+        return String.format("ACT-%03d", nextActivityNum++);
+    }
+
+    public String nextScheduleId() {
+        return String.format("SCH-%03d", nextScheduleNum++);
+    }
+
+    public String nextPaymentId() {
+        return String.format("PAY-%03d", nextPaymentNum++);
+    }
+
     // ======================== Members ========================
 
-    public void addMember(Member member) throws InvalidInputException, DuplicateEntityException {
-        ValidationUtil.requireNonNull(member, "Member");
-        if (members.containsKey(member.getId())) {
-            throw new DuplicateEntityException("Member", member.getId());
+    public void addMember(Member member) throws ClubException {
+        if (member == null) {
+            throw new IllegalArgumentException("Member cannot be null.");
         }
-        String normalizedEmail = member.getEmail().toLowerCase(Locale.ROOT);
+        if (members.containsKey(member.getId())) {
+            throw new ClubException("Member ID '" + member.getId() + "' already exists.");
+        }
         for (Member existing : members.values()) {
-            if (existing.getEmail().equalsIgnoreCase(normalizedEmail)) {
-                throw new DuplicateEntityException("Member email", member.getEmail());
+            if (existing.getEmail().equalsIgnoreCase(member.getEmail())) {
+                throw new ClubException("Email '" + member.getEmail() + "' is already registered.");
             }
         }
         members.put(member.getId(), member);
-        IdGenerator.syncCounterIfHigher("MEM", member.getId());
     }
 
     public Member findMemberById(String memberId) throws EntityNotFoundException {
@@ -70,37 +90,22 @@ public class SportsClubManager {
         return Collections.unmodifiableList(new ArrayList<>(members.values()));
     }
 
-    public VipMember upgradeMemberToVip(String memberId, double vipDiscountPercent,
-                                        int ptSessions, boolean loungeAccess)
-            throws ClubException {
+    public VipMember upgradeToVip(String memberId, double discountRate) throws ClubException {
         Member current = findMemberById(memberId);
         if (current instanceof VipMember) {
-            throw new InvalidInputException("Member", "'" + current.getFullName() + "' is already a VIP member.");
+            throw new ClubException("'" + current.getName() + "' is already a VIP Member.");
         }
-        VipMember upgraded = new VipMember(
-                current.getId(),
-                current.getFullName(),
-                current.getEmail(),
-                current.getPhone(),
-                current.getDateJoined(),
-                current.getMonthlyMembershipFee(),
-                vipDiscountPercent,
-                ptSessions,
-                loungeAccess
-        );
-        upgraded.setActive(current.isActive());
+        VipMember vip = new VipMember(
+                current.getId(), current.getName(), current.getEmail(), current.getPhone(), discountRate);
         for (String activityId : current.getEnrolledActivityIds()) {
-            upgraded.addEnrolledActivity(activityId);
+            vip.addEnrolledActivity(activityId);
         }
-        members.put(upgraded.getId(), upgraded);
-        return upgraded;
+        members.put(vip.getId(), vip);
+        return vip;
     }
 
     public void removeMember(String memberId) throws EntityNotFoundException {
         Member member = findMemberById(memberId);
-        for (Schedule schedule : schedules.values()) {
-            schedule.unregisterMember(member.getId());
-        }
         for (SportsActivity activity : activities.values()) {
             activity.unenrollMember(member.getId());
         }
@@ -109,18 +114,19 @@ public class SportsClubManager {
 
     // ======================== Coaches ========================
 
-    public void addCoach(Coach coach) throws InvalidInputException, DuplicateEntityException {
-        ValidationUtil.requireNonNull(coach, "Coach");
+    public void addCoach(Coach coach) throws ClubException {
+        if (coach == null) {
+            throw new IllegalArgumentException("Coach cannot be null.");
+        }
         if (coaches.containsKey(coach.getId())) {
-            throw new DuplicateEntityException("Coach", coach.getId());
+            throw new ClubException("Coach ID '" + coach.getId() + "' already exists.");
         }
         for (Coach existing : coaches.values()) {
             if (existing.getEmail().equalsIgnoreCase(coach.getEmail())) {
-                throw new DuplicateEntityException("Coach email", coach.getEmail());
+                throw new ClubException("Coach email '" + coach.getEmail() + "' is already registered.");
             }
         }
         coaches.put(coach.getId(), coach);
-        IdGenerator.syncCounterIfHigher("COA", coach.getId());
     }
 
     public Coach findCoachById(String coachId) throws EntityNotFoundException {
@@ -139,10 +145,8 @@ public class SportsClubManager {
         Coach coach = findCoachById(coachId);
         for (Schedule schedule : schedules.values()) {
             if (schedule.getCoach().equals(coach)) {
-                throw new ClubException(
-                        "Cannot remove coach '" + coach.getFullName()
-                                + "' while assigned to schedule '" + schedule.getScheduleId() + "'."
-                );
+                throw new ClubException("Cannot delete coach '" + coach.getName()
+                        + "' while assigned to schedule '" + schedule.getId() + "'.");
             }
         }
         coaches.remove(coach.getId());
@@ -150,19 +154,20 @@ public class SportsClubManager {
 
     // ======================== Sports Activities ========================
 
-    public void addActivity(SportsActivity activity) throws InvalidInputException, DuplicateEntityException {
-        ValidationUtil.requireNonNull(activity, "Sports Activity");
-        if (activities.containsKey(activity.getActivityId())) {
-            throw new DuplicateEntityException("Sports Activity", activity.getActivityId());
+    public void addActivity(SportsActivity activity) throws ClubException {
+        if (activity == null) {
+            throw new IllegalArgumentException("Activity cannot be null.");
         }
-        activities.put(activity.getActivityId(), activity);
-        IdGenerator.syncCounterIfHigher("ACT", activity.getActivityId());
+        if (activities.containsKey(activity.getId())) {
+            throw new ClubException("Activity ID '" + activity.getId() + "' already exists.");
+        }
+        activities.put(activity.getId(), activity);
     }
 
     public SportsActivity findActivityById(String activityId) throws EntityNotFoundException {
         SportsActivity activity = activityId == null ? null : activities.get(activityId);
         if (activity == null) {
-            throw new EntityNotFoundException("Sports Activity", String.valueOf(activityId));
+            throw new EntityNotFoundException("Activity", String.valueOf(activityId));
         }
         return activity;
     }
@@ -171,132 +176,77 @@ public class SportsClubManager {
         return Collections.unmodifiableList(new ArrayList<>(activities.values()));
     }
 
-    public void removeActivity(String activityId) throws ClubException {
-        SportsActivity activity = findActivityById(activityId);
-        for (Schedule schedule : schedules.values()) {
-            if (schedule.getActivity().equals(activity)) {
-                throw new ClubException(
-                        "Cannot delete activity '" + activity.getName()
-                                + "' while referenced by schedule '" + schedule.getScheduleId() + "'."
-                );
-            }
-        }
-        for (String memberId : new ArrayList<>(activity.getEnrolledMemberIds())) {
-            Member member = members.get(memberId);
-            if (member != null) {
-                member.removeEnrolledActivity(activity.getActivityId());
-            }
-            activity.unenrollMember(memberId);
-        }
-        activities.remove(activity.getActivityId());
-    }
-
-    /**
-     * Returns all sports activities sorted in natural {@link Comparable} order using {@link GenericSorter}.
-     */
     public List<SportsActivity> getSortedActivities() {
         List<SportsActivity> copy = new ArrayList<>(activities.values());
         GenericSorter.sort(copy);
         return Collections.unmodifiableList(copy);
     }
 
-    /**
-     * Returns all sports activities sorted by a custom comparator using {@link GenericSorter}.
-     */
     public List<SportsActivity> getSortedActivities(Comparator<SportsActivity> comparator) {
-        if (comparator == null) {
-            throw new IllegalArgumentException("Comparator cannot be null.");
-        }
         List<SportsActivity> copy = new ArrayList<>(activities.values());
         GenericSorter.sort(copy, comparator);
         return Collections.unmodifiableList(copy);
     }
 
-    public List<SportsActivity> searchActivities(String query, String categoryFilter) {
-        String normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        String normalizedCategory = categoryFilter == null ? "All" : categoryFilter.trim();
-
-        List<SportsActivity> result = new ArrayList<>();
-        for (SportsActivity activity : activities.values()) {
-            boolean matchesCategory = normalizedCategory.isEmpty()
-                    || normalizedCategory.equalsIgnoreCase("All")
-                    || activity.getActivityCategory().equalsIgnoreCase(normalizedCategory);
-            boolean matchesQuery = normalizedQuery.isEmpty()
-                    || activity.getName().toLowerCase(Locale.ROOT).contains(normalizedQuery)
-                    || activity.getActivityId().toLowerCase(Locale.ROOT).contains(normalizedQuery)
-                    || activity.getDescription().toLowerCase(Locale.ROOT).contains(normalizedQuery);
-            if (matchesCategory && matchesQuery) {
-                result.add(activity);
-            }
-        }
-        return Collections.unmodifiableList(result);
-    }
-
-    // ======================== Activity Enrollments ========================
-
     public void enrollMemberInActivity(String memberId, String activityId) throws ClubException {
         Member member = findMemberById(memberId);
         SportsActivity activity = findActivityById(activityId);
-        if (!member.isActive()) {
-            throw new ClubException("Inactive member '" + member.getFullName() + "' cannot enroll in activities.");
-        }
         activity.enrollMember(member.getId());
-        member.addEnrolledActivity(activity.getActivityId());
+        member.addEnrolledActivity(activity.getId());
     }
 
     public void unenrollMemberFromActivity(String memberId, String activityId) throws EntityNotFoundException {
         Member member = findMemberById(memberId);
         SportsActivity activity = findActivityById(activityId);
         activity.unenrollMember(member.getId());
-        member.removeEnrolledActivity(activity.getActivityId());
+        member.removeEnrolledActivity(activity.getId());
+    }
+
+    public void removeActivity(String activityId) throws ClubException {
+        SportsActivity activity = findActivityById(activityId);
         for (Schedule schedule : schedules.values()) {
             if (schedule.getActivity().equals(activity)) {
-                schedule.unregisterMember(member.getId());
+                throw new ClubException("Cannot delete activity '" + activity.getName()
+                        + "' while used in schedule '" + schedule.getId() + "'.");
             }
         }
+        for (String memberId : new ArrayList<>(activity.getEnrolledMemberIds())) {
+            Member member = members.get(memberId);
+            if (member != null) {
+                member.removeEnrolledActivity(activity.getId());
+            }
+            activity.unenrollMember(memberId);
+        }
+        activities.remove(activity.getId());
     }
 
     // ======================== Schedules ========================
 
     public void addSchedule(Schedule schedule) throws ClubException {
-        ValidationUtil.requireNonNull(schedule, "Schedule");
-        if (schedules.containsKey(schedule.getScheduleId())) {
-            throw new DuplicateEntityException("Schedule", schedule.getScheduleId());
+        if (schedule == null) {
+            throw new IllegalArgumentException("Schedule cannot be null.");
         }
-        // Confirm referenced activity and coach exist in this manager.
-        findActivityById(schedule.getActivity().getActivityId());
+        if (schedules.containsKey(schedule.getId())) {
+            throw new ClubException("Schedule ID '" + schedule.getId() + "' already exists.");
+        }
+        findActivityById(schedule.getActivity().getId());
         findCoachById(schedule.getCoach().getId());
-
-        if (schedule.getActivity() instanceof Certifiable && !schedule.getCoach().isCertificationValid()) {
-            throw new ClubException(
-                    "Coach '" + schedule.getCoach().getFullName()
-                            + "' has an expired certification and cannot lead certifiable activity '"
-                            + schedule.getActivity().getName() + "'."
-            );
-        }
 
         for (Schedule existing : schedules.values()) {
             if (existing.overlapsWith(schedule)) {
                 if (existing.getCoach().equals(schedule.getCoach())) {
                     throw new ScheduleConflictException(
-                            "Coach",
-                            "Coach '" + schedule.getCoach().getFullName() + "' is already assigned to "
-                                    + existing.getScheduleId() + " (" + existing.getDayOfWeek() + " "
-                                    + existing.getTimeRangeFormatted() + ")."
-                    );
+                            "Coach '" + schedule.getCoach().getName() + "' is already booked on "
+                                    + existing.getDay() + " " + existing.getTimeRange() + ".");
                 }
                 if (existing.getFacility().equalsIgnoreCase(schedule.getFacility())) {
                     throw new ScheduleConflictException(
-                            "Facility",
-                            "Facility '" + schedule.getFacility() + "' is already booked by "
-                                    + existing.getScheduleId() + " (" + existing.getDayOfWeek() + " "
-                                    + existing.getTimeRangeFormatted() + ")."
-                    );
+                            "Facility '" + schedule.getFacility() + "' is already booked on "
+                                    + existing.getDay() + " " + existing.getTimeRange() + ".");
                 }
             }
         }
-        schedules.put(schedule.getScheduleId(), schedule);
-        IdGenerator.syncCounterIfHigher("SCH", schedule.getScheduleId());
+        schedules.put(schedule.getId(), schedule);
     }
 
     public Schedule findScheduleById(String scheduleId) throws EntityNotFoundException {
@@ -313,75 +263,23 @@ public class SportsClubManager {
 
     public void removeSchedule(String scheduleId) throws EntityNotFoundException {
         Schedule schedule = findScheduleById(scheduleId);
-        schedules.remove(schedule.getScheduleId());
-    }
-
-    /**
-     * Atomically registers a member for a schedule (and enrolls them in its underlying activity
-     * if they are not already enrolled). Checks all preconditions before mutating state.
-     */
-    public void enrollMemberInSchedule(String memberId, String scheduleId) throws ClubException {
-        Member member = findMemberById(memberId);
-        Schedule schedule = findScheduleById(scheduleId);
-        SportsActivity activity = schedule.getActivity();
-
-        if (!member.isActive()) {
-            throw new ClubException("Inactive member '" + member.getFullName() + "' cannot join a schedule.");
-        }
-        if (schedule.isMemberRegistered(member.getId())) {
-            throw new AlreadyEnrolledException(member.getId(), activity.getName() + " (" + schedule.getScheduleId() + ")");
-        }
-        if (schedule.isFull()) {
-            throw new ActivityFullException(activity.getName() + " [" + schedule.getScheduleId() + "]", schedule.getMaxParticipants());
-        }
-
-        // Check if member has another overlapping schedule.
-        for (Schedule existing : schedules.values()) {
-            if (!existing.equals(schedule)
-                    && existing.isMemberRegistered(member.getId())
-                    && existing.overlapsWith(schedule)) {
-                throw new ScheduleConflictException(
-                        "Member",
-                        "Member '" + member.getFullName() + "' is already booked in "
-                                + existing.getScheduleId() + " (" + existing.getDayOfWeek() + " "
-                                + existing.getTimeRangeFormatted() + ")."
-                );
-            }
-        }
-
-        // Check underlying activity capacity BEFORE mutating schedule to guarantee atomicity.
-        boolean needsActivityEnrollment = !activity.isMemberEnrolled(member.getId());
-        if (needsActivityEnrollment && activity.isFull()) {
-            throw new ActivityFullException(activity.getName(), activity.getMaxCapacity());
-        }
-
-        if (needsActivityEnrollment) {
-            activity.enrollMember(member.getId());
-            member.addEnrolledActivity(activity.getActivityId());
-        }
-        schedule.registerMember(member.getId());
-    }
-
-    public void unenrollMemberFromSchedule(String memberId, String scheduleId) throws EntityNotFoundException {
-        Member member = findMemberById(memberId);
-        Schedule schedule = findScheduleById(scheduleId);
-        schedule.unregisterMember(member.getId());
+        schedules.remove(schedule.getId());
     }
 
     // ======================== Payments ========================
 
-    public void processAndRecordPayment(Payment payment) throws ClubException {
-        ValidationUtil.requireNonNull(payment, "Payment");
-        if (payments.containsKey(payment.getPaymentId())) {
-            throw new DuplicateEntityException("Payment", payment.getPaymentId());
+    public void recordPayment(Payment payment) throws ClubException {
+        if (payment == null) {
+            throw new IllegalArgumentException("Payment cannot be null.");
+        }
+        if (payments.containsKey(payment.getId())) {
+            throw new ClubException("Payment ID '" + payment.getId() + "' already exists.");
         }
         findMemberById(payment.getMember().getId());
         if (payment.getActivity() != null) {
-            findActivityById(payment.getActivity().getActivityId());
+            findActivityById(payment.getActivity().getId());
         }
-        payment.processPayment();
-        payments.put(payment.getPaymentId(), payment);
-        IdGenerator.syncCounterIfHigher("PAY", payment.getPaymentId());
+        payments.put(payment.getId(), payment);
     }
 
     public Payment findPaymentById(String paymentId) throws EntityNotFoundException {
@@ -396,58 +294,42 @@ public class SportsClubManager {
         return Collections.unmodifiableList(new ArrayList<>(payments.values()));
     }
 
-    public void refundPayment(String paymentId) throws EntityNotFoundException, InvalidPaymentException {
-        Payment payment = findPaymentById(paymentId);
-        payment.refund();
-    }
-
-    public List<Payment> getPaymentsForMember(String memberId) throws EntityNotFoundException {
-        findMemberById(memberId);
-        List<Payment> result = new ArrayList<>();
-        for (Payment payment : payments.values()) {
-            if (payment.getMember().getId().equals(memberId)) {
-                result.add(payment);
-            }
-        }
-        return Collections.unmodifiableList(result);
+    public void refundPayment(String paymentId) throws ClubException {
+        findPaymentById(paymentId).refund();
     }
 
     public double getTotalRevenue() {
         double total = 0.0;
-        for (Payment payment : payments.values()) {
-            if (payment.getStatus() == PaymentStatus.COMPLETED) {
-                total += payment.calculateNetAmount();
+        for (Payment p : payments.values()) {
+            if (!p.isRefunded()) {
+                total += p.calculateNetAmount();
             }
         }
-        return ValidationUtil.roundMoney(total);
+        return Math.round(total * 100.0) / 100.0;
     }
 
     public double getTotalRefunded() {
         double total = 0.0;
-        for (Payment payment : payments.values()) {
-            if (payment.getStatus() == PaymentStatus.REFUNDED) {
-                total += payment.calculateNetAmount();
+        for (Payment p : payments.values()) {
+            if (p.isRefunded()) {
+                total += p.calculateNetAmount();
             }
         }
-        return ValidationUtil.roundMoney(total);
+        return Math.round(total * 100.0) / 100.0;
     }
 
-    /**
-     * Suggests the best single discount rate available between the member's tier discount
-     * and the selected activity's promotional discount cap.
-     */
     public double calculateSuggestedDiscount(Member member, SportsActivity activity) {
-        double memberDiscount = member != null ? member.getEffectiveDiscountPercent() : 0.0;
-        double activityDiscount = activity instanceof Discountable discountable
-                ? discountable.getMaxDiscountPercent()
-                : 0.0;
+        double memberDiscount = member != null ? member.getDiscountRate() : 0.0;
+        double activityDiscount = activity instanceof Discountable d ? d.getMaxDiscount() : 0.0;
         return Math.max(memberDiscount, activityDiscount);
     }
 
-    // ======================== Polymorphism & Audit Helpers ========================
+    // ======================== Polymorphic Helpers & Demo Data ========================
 
-    public double applyPromotionalDiscount(Discountable item, double discountPercent) throws InvalidInputException {
-        ValidationUtil.requireNonNull(item, "Discountable Item");
+    public double applyDiscount(Discountable item, double discountPercent) {
+        if (item == null) {
+            throw new IllegalArgumentException("Discountable item cannot be null.");
+        }
         return item.calculateDiscountedFee(discountPercent);
     }
 
@@ -458,43 +340,89 @@ public class SportsClubManager {
         return Collections.unmodifiableList(people);
     }
 
-    public List<Discountable> getAllDiscountableActivities() {
-        List<Discountable> result = new ArrayList<>();
-        for (SportsActivity activity : activities.values()) {
-            if (activity instanceof Discountable discountable) {
-                result.add(discountable);
-            }
-        }
-        return Collections.unmodifiableList(result);
-    }
-
-    public List<Certifiable> getAllCertifiableEntities() {
-        List<Certifiable> result = new ArrayList<>();
-        result.addAll(coaches.values());
-        for (SportsActivity activity : activities.values()) {
-            if (activity instanceof Certifiable certifiable) {
-                result.add(certifiable);
-            }
-        }
-        return Collections.unmodifiableList(result);
-    }
-
-    public List<Certifiable> getExpiredCertifications() {
-        List<Certifiable> expired = new ArrayList<>();
-        for (Certifiable certifiable : getAllCertifiableEntities()) {
-            if (!certifiable.isCertificationValid()) {
-                expired.add(certifiable);
-            }
-        }
-        return Collections.unmodifiableList(expired);
-    }
-
     public void clearAll() {
         payments.clear();
         schedules.clear();
         activities.clear();
         coaches.clear();
         members.clear();
-        IdGenerator.reset();
+        nextMemberNum = 1;
+        nextCoachNum = 1;
+        nextActivityNum = 1;
+        nextScheduleNum = 1;
+        nextPaymentNum = 1;
+    }
+
+    public void loadSampleData() {
+        clearAll();
+        try {
+            // 5 Members: 3 Regular + 2 VIP
+            Member m1 = new Member(nextMemberId(), "Omar Hassan", "omar@club.edu", "0100-555-0101");
+            Member m2 = new Member(nextMemberId(), "Salma Mansour", "salma@club.edu", "0100-555-0102");
+            Member m3 = new Member(nextMemberId(), "Youssef Adel", "youssef@club.edu", "0100-555-0103");
+            VipMember m4 = new VipMember(nextMemberId(), "Karim El-Sayed", "karim@club.edu", "0100-555-0104", 20.0);
+            VipMember m5 = new VipMember(nextMemberId(), "Laila Fouad", "laila@club.edu", "0100-555-0105", 25.0);
+            addMember(m1);
+            addMember(m2);
+            addMember(m3);
+            addMember(m4);
+            addMember(m5);
+
+            // 3 Coaches
+            Coach c1 = new Coach(nextCoachId(), "Tarek Nabil", "tarek@club.edu", "0111-444-0201", "Team Sports", 45.0);
+            Coach c2 = new Coach(nextCoachId(), "Hana Samir", "hana@club.edu", "0111-444-0202", "Swimming", 50.0);
+            Coach c3 = new Coach(nextCoachId(), "Dina Sherif", "dina@club.edu", "0111-444-0203", "Fitness", 40.0);
+            addCoach(c1);
+            addCoach(c2);
+            addCoach(c3);
+
+            // 6 Unsorted Sports Activities across all 3 subclasses
+            TeamSport a1 = new TeamSport(nextActivityId(), "Football League", 45.0, 14, 7, true);          // $60
+            SwimmingActivity a2 = new SwimmingActivity(nextActivityId(), "Heated Swimming", 55.0, 12, 2.2, true, 20.0); // $67
+            FitnessClass a3 = new FitnessClass(nextActivityId(), "Morning Yoga", 25.0, 20, "Studio A", 45, 30.0);      // $25
+            TeamSport a4 = new TeamSport(nextActivityId(), "Basketball Scrimmage", 30.0, 10, 5, false);    // $30
+            FitnessClass a5 = new FitnessClass(nextActivityId(), "HIIT Bootcamp", 28.0, 16, "Studio B", 75, 25.0);     // $38
+            SwimmingActivity a6 = new SwimmingActivity(nextActivityId(), "Lap Swimming", 34.0, 10, 2.5, false, 15.0);  // $34
+            addActivity(a1);
+            addActivity(a2);
+            addActivity(a3);
+            addActivity(a4);
+            addActivity(a5);
+            addActivity(a6);
+
+            // Enroll a few members
+            enrollMemberInActivity(m1.getId(), a1.getId());
+            enrollMemberInActivity(m3.getId(), a1.getId());
+            enrollMemberInActivity(m4.getId(), a2.getId());
+            enrollMemberInActivity(m2.getId(), a3.getId());
+            enrollMemberInActivity(m5.getId(), a5.getId());
+
+            // 4 Non-overlapping Schedules
+            addSchedule(new Schedule(nextScheduleId(), a1, c1, DayOfWeek.MONDAY,
+                    LocalTime.of(18, 0), LocalTime.of(19, 30), "Main Field"));
+            addSchedule(new Schedule(nextScheduleId(), a2, c2, DayOfWeek.TUESDAY,
+                    LocalTime.of(8, 0), LocalTime.of(9, 15), "Olympic Pool"));
+            addSchedule(new Schedule(nextScheduleId(), a3, c3, DayOfWeek.WEDNESDAY,
+                    LocalTime.of(7, 30), LocalTime.of(8, 15), "Studio A"));
+            addSchedule(new Schedule(nextScheduleId(), a4, c1, DayOfWeek.FRIDAY,
+                    LocalTime.of(19, 0), LocalTime.of(20, 30), "Indoor Arena"));
+
+            // 4 Payments (3 Paid + 1 Refunded)
+            Payment p1 = new Payment(nextPaymentId(), m1, a1, Payment.Method.CASH,
+                    a1.calculateSessionFee(), 0.0, "Football League fee");
+            Payment p2 = new Payment(nextPaymentId(), m4, a2, Payment.Method.CARD,
+                    a2.calculateSessionFee(), m4.getDiscountRate(), "Heated Swimming (VIP 20%)");
+            Payment p3 = new Payment(nextPaymentId(), m2, a3, Payment.Method.ONLINE,
+                    a3.calculateSessionFee(), a3.getMaxDiscount(), "Morning Yoga promo");
+            Payment p4 = new Payment(nextPaymentId(), m5, null, Payment.Method.CARD,
+                    120.0, m5.getDiscountRate(), "VIP Monthly Membership (Refunded)");
+            recordPayment(p1);
+            recordPayment(p2);
+            recordPayment(p3);
+            recordPayment(p4);
+            refundPayment(p4.getId());
+        } catch (ClubException ex) {
+            throw new IllegalStateException("Failed to load sample data: " + ex.getMessage(), ex);
+        }
     }
 }

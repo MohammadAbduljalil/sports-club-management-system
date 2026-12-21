@@ -1,7 +1,7 @@
 package com.sportsclub.exception;
 
 /**
- * Base checked exception for all domain-level errors in the Sports Club Management System.
+ * Base checked exception for all domain errors in the Sports Club Management System.
  */
 public class ClubException extends Exception {
 

@@ -1,8 +1,7 @@
 package com.sportsclub;
 
 /**
- * Non-Application launcher class so IntelliJ IDEA's Run button starts JavaFX smoothly
- * without requiring manual --module-path or --add-modules VM options.
+ * Launcher wrapper so IntelliJ's Run button starts JavaFX with zero VM options.
  */
 public final class Launcher {
 
