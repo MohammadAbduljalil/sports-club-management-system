@@ -5,8 +5,14 @@
 
 A clean, compact Object-Oriented **Sports Club Management System** demonstrating abstract & concrete inheritance, an interface (`Discountable`), polymorphism, generic sorting (`GenericSorter`), custom checked exceptions, a simple 5-tab JavaFX GUI, and focused JUnit 5 unit tests.
 
-> **Git History Note:** The earlier full-featured version is preserved on the `full-version` branch and `v1-full-version` tag.  
-> To switch back anytime: `git checkout full-version` (and `git checkout main` to return here).
+> [Google Slides Presentation](https://docs.google.com/presentation/d/160GrtyHvlswf39UyxdMyGdCMXef7f992FZbA7JWp-eo/edit?slide=id.slide_1797934486817966392_280#slide=id.slide_1797934486817966392_280)
+
+---
+## Members
+
+1. 2400877 - Mohammad Abduljalil Mohammad Al Saeid Eid
+2. 2401339 - Mohamed Ibrahim Abdalla Ibrahim Abdelfattah
+3. 2400736 - Mohamed Abdelsattar Said Ali Elgazwy
 
 ---
 

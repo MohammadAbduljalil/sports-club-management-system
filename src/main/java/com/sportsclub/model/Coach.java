@@ -32,7 +32,7 @@ public class Coach extends Person {
         if (Double.isNaN(hourlyRate) || Double.isInfinite(hourlyRate) || hourlyRate <= 0.0) {
             throw new IllegalArgumentException("Hourly rate must be greater than 0.");
         }
-        this.hourlyRate = Math.round(hourlyRate * 100.0) / 100.0;
+        this.hourlyRate = Math.round(hourlyRate * 100.0) / 100.0; // Only 2 decimal places
     }
 
     @Override

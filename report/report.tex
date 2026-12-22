@@ -1,0 +1,938 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,top=2.15cm,bottom=2.15cm,left=2.25cm,right=2.25cm]{geometry}
+\usepackage{libertine}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\usetikzlibrary{positioning,arrows.meta,calc,shapes.geometric,shapes.multipart,fit}
+
+% --- Color palette (restrained: deep slate-teal + muted neutrals) ---
+\definecolor{Accent}{HTML}{163A4A}
+\definecolor{Subtle}{HTML}{4A5D6A}
+\definecolor{CodeBg}{HTML}{F7F8FA}
+\definecolor{RuleGray}{HTML}{CBD5E1}
+\definecolor{CardFill}{HTML}{F8FAFC}
+\definecolor{UiBlue}{HTML}{2563EB}
+\definecolor{UiRed}{HTML}{DC2626}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=Accent,
+    urlcolor=Accent,
+    citecolor=Accent,
+    pdftitle={Sports Club Management System -- Project Report},
+    pdfauthor={Mohammad Abduljalil}
+}
+
+% --- Spacing & typography ---
+\linespread{1.08}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\setlist[itemize]{leftmargin=1.35em,itemsep=2pt,topsep=2pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=2pt,topsep=2pt}
+
+% Ragged-right column types for clean, gap-free tables
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\captionsetup{
+    font=small,
+    labelfont={bf,color=Accent},
+    textfont={color=Subtle},
+    skip=5pt
+}
+
+% --- Section headings ---
+\titleformat{\section}
+    {\Large\bfseries\color{Accent}}
+    {\thesection}{0.65em}{}
+    [\vspace{2pt}{\color{RuleGray}\titlerule[0.5pt]}]
+\titlespacing*{\section}{0pt}{14pt}{7pt}
+
+\titleformat{\subsection}
+    {\large\bfseries\color{Accent!90!black}}
+    {\thesubsection}{0.55em}{}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+
+% --- Header & footer ---
+\setlength{\headheight}{22pt}
+\addtolength{\topmargin}{-10pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{RuleGray}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\small\color{Subtle}\nouppercase{\leftmark}}
+\fancyhead[R]{\small\color{Subtle}Sports Club Management System}
+\fancyfoot[C]{\small\color{Subtle}\thepage}
+
+% --- Code listings ---
+\lstdefinestyle{javaClean}{
+    language=Java,
+    backgroundcolor=\color{CodeBg},
+    basicstyle=\ttfamily\scriptsize\color{black!88},
+    keywordstyle=\bfseries\color{Accent},
+    stringstyle=\color{Subtle!80!black},
+    commentstyle=\itshape\color{Subtle},
+    numberstyle=\tiny\color{Subtle},
+    numbers=left,
+    numbersep=6pt,
+    xleftmargin=18pt,
+    framexleftmargin=16pt,
+    frame=L,
+    rulecolor=\color{Accent},
+    framerule=1.5pt,
+    aboveskip=6pt,
+    belowskip=6pt,
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    captionpos=b
+}
+\lstset{style=javaClean}
+
+% --- Reusable UML TikZ styles ---
+\tikzset{
+    umlclass/.style={
+        rectangle split,
+        rectangle split parts=3,
+        rectangle split part align={center,left,left},
+        align=left,
+        draw=Accent,
+        line width=0.65pt,
+        fill=white,
+        font=\scriptsize\sffamily,
+        inner sep=4.5pt,
+        minimum width=3.3cm
+    },
+    umlabstract/.style={
+        umlclass,
+        fill=CardFill,
+        line width=0.85pt
+    },
+    umliface/.style={
+        rectangle split,
+        rectangle split parts=2,
+        rectangle split part align={center,left},
+        align=left,
+        draw=Subtle,
+        dashed,
+        line width=0.75pt,
+        fill=CardFill,
+        font=\scriptsize\sffamily,
+        inner sep=4.5pt,
+        minimum width=3.3cm
+    },
+    extends/.style={
+        -{Triangle[open,length=6.5pt,width=5.5pt]},
+        draw=Accent,
+        line width=0.72pt
+    },
+    implements/.style={
+        -{Triangle[open,length=6.5pt,width=5.5pt]},
+        draw=Subtle,
+        dashed,
+        line width=0.72pt
+    },
+    assoc/.style={
+        -{Straight Barb[length=5pt,width=4pt]},
+        draw=Subtle,
+        line width=0.68pt
+    },
+    layerbox/.style={
+        rectangle,
+        rounded corners=2pt,
+        draw=Accent,
+        line width=0.7pt,
+        fill=CardFill,
+        minimum width=14.6cm,
+        minimum height=1.02cm,
+        align=left,
+        inner sep=6pt
+    }
+}
+
+\begin{document}
+
+% =========================================================================
+% TITLE PAGE
+% =========================================================================
+\begin{titlepage}
+    \thispagestyle{empty}
+    \vspace*{1.8cm}
+
+    {\scshape\large\color{Subtle} CSE 331s / CSE 339s \enspace---\enspace Advanced Computer Programming\par}
+    \vspace{0.35cm}
+    {\color{Accent}\rule{\textwidth}{1.5pt}}
+
+    \vspace{1.6cm}
+    {\Huge\bfseries\color{Accent} Sports Club\\[0.15em] Management System\par}
+    \vspace{0.55cm}
+    {\Large\color{Subtle} Object-Oriented Design, Generic Sorting,\\Exception Handling, and JavaFX Interface\par}
+
+    \vspace{2.3cm}
+
+    \begin{tabular}{@{}L{3.7cm}L{10.5cm}@{}}
+        \textbf{\color{Accent}Course} & CSE 331s, 339s --- Advanced Computer Programming \\
+        \addlinespace[5pt]
+        \textbf{\color{Accent}Semester} & Fall 2026 \\
+        \addlinespace[5pt]
+        \textbf{\color{Accent}Author} & Mohammad Abduljalil \\
+        % Add group members here if submitting as a team (3--5 students):
+        % & Teammate Name (ID: XXXXXXXX) \\
+        % & Teammate Name (ID: XXXXXXXX) \\
+        \addlinespace[5pt]
+        \textbf{\color{Accent}Technology Stack} & Java 21, Maven, JavaFX 21.0.6, JUnit 5.12.1 \\
+        \addlinespace[5pt]
+        \textbf{\color{Accent}Codebase} & 17 Java source files, 1 CSS theme, 3 JUnit test classes \\
+        \addlinespace[5pt]
+        \textbf{\color{Accent}Submission Date} & December 2026 \\
+    \end{tabular}
+
+    \vfill
+    {\color{RuleGray}\rule{\textwidth}{0.5pt}}
+    \vspace{0.3cm}
+    {\small\color{Subtle} Project Report \hfill Fall 2026}
+\end{titlepage}
+
+% =========================================================================
+% TABLE OF CONTENTS
+% =========================================================================
+\pagenumbering{roman}
+\thispagestyle{plain}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+% =========================================================================
+% 1. INTRODUCTION & PROJECT SCOPE
+% =========================================================================
+\section{Introduction and Project Scope}
+
+This report documents the design, implementation, and verification of the \textbf{Sports Club Management System}, developed in Java~21 for \textit{CSE~331s/339s Advanced Computer Programming} (Fall~2026). Among the three application options in the project specification, this system models a sports club covering members, coaches, sports activities, weekly schedules, and payments.
+
+The specification defines four core engineering requirements:
+\begin{enumerate}
+    \item Follow the Chapter~13 object-oriented class design guidelines.
+    \item Demonstrate inheritance and polymorphism using abstract and concrete superclasses, together with at least one interface.
+    \item Sort the primary domain entity (\texttt{SportsActivity}) using a custom generic sort method.
+    \item Provide structured exception handling, a working user interface, and a design that accepts small extensions with minimal changes.
+\end{enumerate}
+
+Earlier in development, a larger prototype was built and preserved on the repository's \texttt{full-version} branch (\texttt{v1-full-version}). For the final submission on \texttt{main}, the codebase was narrowed to a leaner model with clear class boundaries, zero GUI imports in the business logic, and focused unit tests. The project totals 3,055 lines across 21 files, organized as summarized in Table~\ref{tab:packages}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Package layout and responsibilities across the repository.}
+    \label{tab:packages}
+    \begin{tabularx}{\textwidth}{@{}L{6.35cm}rrY@{}}
+        \toprule
+        \textbf{Package / Directory} & \textbf{Files} & \textbf{Lines} & \textbf{Responsibility} \\
+        \midrule
+        \texttt{com.sportsclub} & 2 & 51 & Entry points (\texttt{Launcher}, \texttt{SportsClubApp}) \\
+        \texttt{com.sportsclub.model} & 11 & 859 & Domain entities, hierarchies, interface, invariants \\
+        \texttt{com.sportsclub.exception} & 4 & 48 & Checked domain exception hierarchy \\
+        \texttt{com.sportsclub.service} & 2 & 580 & \texttt{GenericSorter} and \texttt{SportsClubManager} \\
+        \texttt{com.sportsclub.ui} + CSS & 2 & 991 & JavaFX 5-tab \texttt{MainWindow} and \texttt{style.css} \\
+        \texttt{src/test/java/com/sportsclub} & 3 & 526 & JUnit~5 unit tests (30 \texttt{@Test} methods) \\
+        \midrule
+        \textbf{Total} & \textbf{21} & \textbf{3,055} & Complete runnable desktop application \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+% =========================================================================
+% 2. SYSTEM ARCHITECTURE & UML CLASS DIAGRAM
+% =========================================================================
+\section{System Architecture and UML Class Diagram}
+
+\subsection{Layered Architecture}
+
+The application separates user interaction, club rules, data representation, and error types into four layers with strictly downward dependencies (Figure~\ref{fig:layers}). Neither \texttt{model} nor \texttt{service} imports any JavaFX class. Domain logic and manager rules can therefore be tested directly under JUnit~5 without launching a GUI toolkit, and the service layer could later back a CLI or web front end.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[node distance=0.48cm]
+        \node[layerbox] (ui) {
+            \begin{tabular}{@{}L{4.5cm}L{9.2cm}@{}}
+                \textbf{\color{Accent}Presentation (UI)} & \small\texttt{Launcher}, \texttt{SportsClubApp}, \texttt{MainWindow}, \texttt{style.css} \\
+                \scriptsize\color{Subtle}\texttt{com.sportsclub.ui} & \scriptsize\color{Subtle}5-tab JavaFX \texttt{TabPane}; catches \texttt{ClubException} and displays dialogs.
+            \end{tabular}
+        };
+        \node[layerbox,below=of ui] (svc) {
+            \begin{tabular}{@{}L{4.5cm}L{9.2cm}@{}}
+                \textbf{\color{Accent}Service Layer} & \small\texttt{SportsClubManager}, \texttt{GenericSorter} \\
+                \scriptsize\color{Subtle}\texttt{com.sportsclub.service} & \scriptsize\color{Subtle}Uniqueness, enrollment, conflict checks, delete guards, and sorting.
+            \end{tabular}
+        };
+        \node[layerbox,below=of svc] (mod) {
+            \begin{tabular}{@{}L{4.5cm}L{9.2cm}@{}}
+                \textbf{\color{Accent}Domain Model} & \small\texttt{Person}, \texttt{SportsActivity}, \texttt{Discountable}, \texttt{Schedule}, \texttt{Payment} \\
+                \scriptsize\color{Subtle}\texttt{com.sportsclub.model} & \scriptsize\color{Subtle}Pure Java~21 entities, fee formulas, overlap logic, receipt formatting.
+            \end{tabular}
+        };
+        \node[layerbox,below=of mod,minimum height=0.95cm] (exc) {
+            \begin{tabular}{@{}L{4.5cm}L{9.2cm}@{}}
+                \textbf{\color{Accent}Exceptions} & \small\texttt{ClubException}, \texttt{EntityNotFound}, \texttt{ActivityFull}, \texttt{ScheduleConflict} \\
+                \scriptsize\color{Subtle}\texttt{com.sportsclub.exception} & \scriptsize\color{Subtle}Checked domain errors propagated from model and service to the UI.
+            \end{tabular}
+        };
+
+        \draw[-{Stealth[length=5.5pt]},draw=Accent,line width=0.8pt] (ui.south) -- (svc.north) node[midway,right=5pt,font=\scriptsize\color{Subtle}] {calls manager \& sorter};
+        \draw[-{Stealth[length=5.5pt]},draw=Accent,line width=0.8pt] (svc.south) -- (mod.north) node[midway,right=5pt,font=\scriptsize\color{Subtle}] {manages entities in \texttt{LinkedHashMap}};
+        \draw[-{Stealth[length=5.5pt]},draw=Accent,line width=0.8pt] (mod.south) -- (exc.north) node[midway,right=5pt,font=\scriptsize\color{Subtle}] {throws checked errors on rule violations};
+    \end{tikzpicture}
+    \caption{Layered architecture showing downward-only dependencies. Domain classes stay independent of JavaFX.}
+    \label{fig:layers}
+\end{figure}
+
+\subsection{UML Class Diagram}
+
+Figure~\ref{fig:uml} shows the complete domain model: abstract superclasses, concrete inheritance (\texttt{Member} $\to$ \texttt{VipMember}), interface realization (\texttt{Comparable} and \texttt{Discountable}), and associations involving \texttt{Schedule} and \texttt{Payment}. Solid open-triangle arrows denote inheritance (\texttt{extends}); dashed open-triangle arrows denote realization (\texttt{implements}).
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}
+        % ---------------- ROW 0: Comparable ----------------
+        \node[umliface,minimum width=3.9cm] (Comparable) at (9.8,10.5) {%
+            \textit{<<interface>>}\\\textbf{Comparable<T>}
+            \nodepart{two}
+            + compareTo(T): int%
+        };
+
+        % ---------------- ROW 1: Person, SportsActivity, Discountable ----------------
+        \node[umlabstract,minimum width=4.0cm] (Person) at (0.2,6.85) {%
+            \textit{<<abstract>>}\\\textbf{Person}
+            \nodepart{two}
+            $-$ id: String\\
+            $-$ name: String\\
+            $-$ email: String\\
+            $-$ phone: String
+            \nodepart{three}
+            + \textit{getRole()}: String\\
+            + \textit{getDetails()}: String%
+        };
+
+        \node[umlabstract,minimum width=4.75cm] (Activity) at (9.8,6.85) {%
+            \textit{<<abstract>>}\\\textbf{SportsActivity}
+            \nodepart{two}
+            $-$ id: String, name: String\\
+            $-$ baseFee: double\\
+            $-$ maxCapacity: int\\
+            $-$ enrolledMemberIds: Set<String>
+            \nodepart{three}
+            + enrollMember(String): void\\
+            + \textit{calculateSessionFee()}: double\\
+            + \textit{getCategory()}: String\\
+            + compareTo(SportsActivity): int%
+        };
+
+        \node[umliface,minimum width=4.35cm] (Discountable) at (16.1,6.85) {%
+            \textit{<<interface>>}\\\textbf{Discountable}
+            \nodepart{two}
+            + getMaxDiscount(): double\\
+            + calculateDiscountedFee(double): double%
+        };
+
+        % ---------------- ROW 2: Member, Coach, TeamSport, FitnessClass, SwimmingActivity ----------------
+        \node[umlclass,minimum width=3.85cm] (Member) at (-1.9,1.95) {%
+            \textbf{Member}
+            \nodepart{two}
+            $-$ enrolledActivityIds: Set<String>
+            \nodepart{three}
+            + getTier(): String\\
+            + getDiscountRate(): double\\
+            + addEnrolledActivity(String): bool%
+        };
+
+        \node[umlclass,minimum width=3.5cm] (Coach) at (2.3,1.95) {%
+            \textbf{Coach}
+            \nodepart{two}
+            $-$ specialization: String\\
+            $-$ hourlyRate: double
+            \nodepart{three}
+            + getRole(): String\\
+            + getDetails(): String%
+        };
+
+        \node[umlclass,minimum width=3.65cm] (TeamSport) at (6.75,1.95) {%
+            \textbf{TeamSport}
+            \nodepart{two}
+            $-$ teamSize: int\\
+            $-$ refereeRequired: boolean
+            \nodepart{three}
+            + calculateSessionFee(): double\\
+            + getCategory(): String%
+        };
+
+        \node[umlclass,minimum width=4.1cm] (FitnessClass) at (11.15,1.95) {%
+            \textbf{FitnessClass}
+            \nodepart{two}
+            $-$ studio: String\\
+            $-$ durationMinutes: int\\
+            $-$ maxDiscount: double
+            \nodepart{three}
+            + calculateSessionFee(): double\\
+            + calculateDiscountedFee(double)%
+        };
+
+        \node[umlclass,minimum width=4.2cm] (SwimmingActivity) at (16.0,1.95) {%
+            \textbf{SwimmingActivity}
+            \nodepart{two}
+            $-$ poolDepthMeters: double\\
+            $-$ heatedPool: boolean\\
+            $-$ maxDiscount: double
+            \nodepart{three}
+            + calculateSessionFee(): double\\
+            + calculateDiscountedFee(double)%
+        };
+
+        % ---------------- ROW 3: VipMember, Schedule, Payment ----------------
+        \node[umlclass,minimum width=3.85cm] (VipMember) at (-1.9,-2.25) {%
+            \textbf{VipMember}
+            \nodepart{two}
+            $-$ discountRate: double
+            \nodepart{three}
+            + getTier(): String\\
+            + getDiscountRate(): double\\
+            + getRole(): String%
+        };
+
+        \node[umlclass,minimum width=4.5cm] (Schedule) at (4.55,-2.25) {%
+            \textbf{Schedule}
+            \nodepart{two}
+            $-$ id: String, day: DayOfWeek\\
+            $-$ startTime, endTime: LocalTime\\
+            $-$ facility: String
+            \nodepart{three}
+            + overlapsWith(Schedule): bool\\
+            + getTimeRange(): String%
+        };
+
+        \node[umlclass,minimum width=4.65cm] (Payment) at (11.45,-2.25) {%
+            \textbf{Payment}
+            \nodepart{two}
+            $-$ id: String, method: Method\\
+            $-$ grossAmount, discountPercent\\
+            $-$ refunded: boolean
+            \nodepart{three}
+            + calculateNetAmount(): double\\
+            + refund(): void\\
+            + getReceipt(): String%
+        };
+
+        % ---------------- INHERITANCE & REALIZATION (clean dedicated horizontal buses) ----------------
+        % Person bus at y = 4.35
+        \draw[extends] (Member.north) -- (-1.9,4.35) -| ([xshift=-0.85cm]Person.south);
+        \draw[extends] (Coach.north) -- (2.3,4.35) -| ([xshift=0.85cm]Person.south);
+        \draw[extends] (VipMember.north) -- (Member.south);
+
+        % Comparable
+        \draw[implements] (Activity.north) -- (Comparable.south);
+
+        % SportsActivity bus at y = 3.85
+        \draw[extends] ([xshift=-0.25cm]TeamSport.north) -- (6.5,3.85) -| ([xshift=-1.35cm]Activity.south);
+        \draw[extends] ([xshift=-0.6cm]FitnessClass.north) -- (10.55,3.85) -| ([xshift=0.0cm]Activity.south);
+        \draw[extends] ([xshift=-1.05cm]SwimmingActivity.north) -- (14.95,3.85) -| ([xshift=1.35cm]Activity.south);
+
+        % Discountable bus at y = 4.55 (clearly above Activity bus y = 3.85)
+        \draw[implements] ([xshift=1.15cm]FitnessClass.north) -- (12.3,4.55) -| ([xshift=-0.85cm]Discountable.south);
+        \draw[implements] ([xshift=0.6cm]SwimmingActivity.north) -- (16.6,4.55) -| ([xshift=0.5cm]Discountable.south);
+
+        % ---------------- ASSOCIATIONS (dedicated channels, zero box crossings) ----------------
+        % Schedule -> Coach (short elbow up to Coach.south)
+        \draw[assoc] ([xshift=-1.15cm]Schedule.north) -- (3.4,-0.15) -| (Coach.south)
+            node[pos=0.14,above=2pt,fill=white,inner sep=1.2pt,font=\tiny\sffamily\color{Subtle}] {coach (1)};
+
+        % Schedule -> SportsActivity (dedicated gap x = 4.55 between Coach & TeamSport)
+        \draw[assoc] (Schedule.north) -- (4.55,4.15) -| ([xshift=-1.95cm]Activity.south)
+            node[pos=0.72,above=1pt,fill=white,inner sep=1.2pt,font=\tiny\sffamily\color{Subtle}] {activity (1)};
+
+        % Payment -> Member (routed cleanly below VipMember at y = -3.95, then up left of VipMember)
+        \draw[assoc] (Payment.south) -- (11.45,-3.95) -- (-4.45,-3.95) -- (-4.45,1.95) -- (Member.west)
+            node[pos=0.14,below=2pt,fill=white,inner sep=1.2pt,font=\tiny\sffamily\color{Subtle}] {member (1)};
+
+        % Payment -> SportsActivity (0..1) (dedicated gap x = 13.55 between FitnessClass & SwimmingActivity)
+        \draw[assoc] ([xshift=1.55cm]Payment.north) -- (13.0,-0.15) -- (13.55,-0.15) -- (13.55,4.2) -| ([xshift=1.95cm]Activity.south)
+            node[pos=0.58,fill=white,inner sep=1.2pt,font=\tiny\sffamily\color{Subtle}] {activity (0..1)};
+
+        % ---------------- LEGEND ----------------
+        \node[anchor=west,font=\scriptsize\sffamily\color{Subtle}] at (-4.45,-4.75) {
+            Notation: \quad
+            \tikz[baseline=-0.5ex]\draw[extends] (0,0)--(0.75,0); \enspace Inheritance (\texttt{extends}) \qquad
+            \tikz[baseline=-0.5ex]\draw[implements] (0,0)--(0.75,0); \enspace Realization (\texttt{implements}) \qquad
+            \tikz[baseline=-0.5ex]\draw[assoc] (0,0)--(0.75,0); \enspace Association
+        };
+    \end{tikzpicture}%
+    }
+    \caption{UML class diagram of \texttt{com.sportsclub.model}. \texttt{TeamSport} intentionally omits \texttt{Discountable}.}
+    \label{fig:uml}
+\end{figure}
+
+Table~\ref{tab:entities} summarizes the role, key fields, and core pricing or scheduling rules of each domain type.
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \caption{Summary of domain model types and their primary rules.}
+    \label{tab:entities}
+    \begin{tabularx}{\textwidth}{@{}L{3.3cm}L{1.45cm}L{4.35cm}Y@{}}
+        \toprule
+        \textbf{Class / Interface} & \textbf{Kind} & \textbf{Key State} & \textbf{Core Behavior / Rule} \\
+        \midrule
+        \texttt{Person} & Abstract & \texttt{id}, \texttt{name}, \texttt{email}, \texttt{phone} & Validates blank fields and email syntax; defines \texttt{getRole()}, \texttt{getDetails()}. \\
+        \addlinespace[2pt]
+        \texttt{Member} & Concrete & \texttt{enrolledActivityIds} & Base tier \texttt{"Regular"}, 0\% discount; extended by \texttt{VipMember}. \\
+        \addlinespace[2pt]
+        \texttt{VipMember} & Concrete & \texttt{discountRate} (5--50\%) & Overrides tier, role, discount rate, and details with VIP perks. \\
+        \addlinespace[2pt]
+        \texttt{Coach} & Concrete & \texttt{specialization}, \texttt{hourlyRate} & Positive hourly rate rounded to 2 decimal places. \\
+        \addlinespace[2pt]
+        \texttt{Discountable} & Interface & --- & \texttt{getMaxDiscount()} and \texttt{calculateDiscountedFee(pct)}. \\
+        \addlinespace[2pt]
+        \texttt{SportsActivity} & Abstract & \texttt{id}, \texttt{name}, \texttt{baseFee}, \texttt{maxCapacity}, enrollments & Implements \texttt{Comparable}; enforces duplicate and capacity guards. \\
+        \addlinespace[2pt]
+        \texttt{TeamSport} & Concrete & \texttt{teamSize} ($\ge 2$), \texttt{refereeRequired} & Adds \$15.00 when a referee is required. Not \texttt{Discountable}. \\
+        \addlinespace[2pt]
+        \texttt{FitnessClass} & Concrete & \texttt{studio}, \texttt{durationMinutes} (15--180), \texttt{maxDiscount} ($\le 50\%$) & Adds \$10.00 surcharge if duration $>$ 60 min. Implements \texttt{Discountable}. \\
+        \addlinespace[2pt]
+        \texttt{SwimmingActivity} & Concrete & \texttt{poolDepthMeters} (0.5--10), \texttt{heatedPool}, \texttt{maxDiscount} ($\le 40\%$) & Adds \$12.00 surcharge for heated pool. Implements \texttt{Discountable}. \\
+        \addlinespace[2pt]
+        \texttt{Schedule} & Concrete & \texttt{activity}, \texttt{coach}, \texttt{day}, \texttt{startTime}, \texttt{endTime}, \texttt{facility} & Enforces \texttt{startTime < endTime}; half-open interval overlap test. \\
+        \addlinespace[2pt]
+        \texttt{Payment} & Concrete & \texttt{member}, \texttt{activity} (nullable), \texttt{method}, \texttt{grossAmount}, \texttt{discountPercent}, \texttt{refunded} & Computes net amount, formats receipt text, blocks double refund. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+% =========================================================================
+% 3. OOP DESIGN & CHAPTER 13 GUIDELINES
+% =========================================================================
+\section{Object-Oriented Design and Chapter~13 Guidelines}
+
+\subsection{Abstract Superclasses}
+
+Two abstract superclasses factor out shared state and enforce contracts that subclasses must complete:
+\begin{itemize}
+    \item \texttt{Person} stores the immutable \texttt{id} and validated contact fields (\texttt{name}, \texttt{email}, \texttt{phone}). It declares \texttt{getRole()} and \texttt{getDetails()} as abstract because every person in the club has a role and profile, even though a generic ``person'' should never be instantiated.
+    \item \texttt{SportsActivity} owns identity, base fee, capacity, and the \texttt{LinkedHashSet<String>} of enrolled member IDs. It implements shared enrollment guards (\texttt{enrollMember}, \texttt{unenrollMember}, \texttt{getAvailableSpots}) and composes a formatted summary in \texttt{getDetails()} by delegating to abstract hooks (\texttt{calculateSessionFee()}, \texttt{getCategory()}, \texttt{getExtraDetails()}).
+\end{itemize}
+
+\subsection{Concrete Superclass Inheritance}
+
+To demonstrate inheritance from a concrete superclass rather than solely from abstract bases, \texttt{Member} is a concrete class representing a regular club member (\texttt{tier = "Regular"}, \texttt{discountRate = 0.0}). \texttt{VipMember} extends \texttt{Member} directly, adding a validated \texttt{discountRate} (5\%--50\%) and overriding \texttt{getTier()}, \texttt{getRole()}, \texttt{getDiscountRate()}, and \texttt{getDetails()} (calling \texttt{super.getDetails()} to reuse the base output).
+
+Because a Java object cannot change its runtime class in place, \texttt{SportsClubManager} provides \texttt{upgradeToVip(id, rate)} and \texttt{demoteToRegular(id)}. Both construct the target instance with the same \texttt{id}, contact fields, and enrolled activity IDs, then replace the entry in the \texttt{members} map.
+
+\subsection{Interface Design: \texttt{Discountable}}
+
+Promotional discounts apply to some activities but not others. Placing discount methods on \texttt{SportsActivity} would force \texttt{TeamSport} to add dummy stubs or throw an unsupported-operation exception. Separating discounts into the \texttt{Discountable} interface (Listing~\ref{lst:discountable}) keeps the contract focused: only \texttt{FitnessClass} (cap up to 50\%) and \texttt{SwimmingActivity} (cap up to 40\%) implement it; \texttt{TeamSport} deliberately omits it.
+
+\begin{lstlisting}[caption={\texttt{Discountable} interface and polymorphic discount helpers in \texttt{SportsClubManager}.},label={lst:discountable}]
+public interface Discountable {
+    double getMaxDiscount();
+    double calculateDiscountedFee(double discountPercent);
+}
+
+// In SportsClubManager.java
+public double applyDiscount(Discountable item, double discountPercent) {
+    if (item == null) {
+        throw new IllegalArgumentException("Discountable item cannot be null.");
+    }
+    return item.calculateDiscountedFee(discountPercent);
+}
+
+public double calculateSuggestedDiscount(Member member, SportsActivity act) {
+    double memberDisc = member != null ? member.getDiscountRate() : 0.0;
+    double actDisc = act instanceof Discountable d ? d.getMaxDiscount() : 0.0;
+    return Math.max(memberDisc, actDisc);
+}
+\end{lstlisting}
+
+When recording a payment, \texttt{calculateSuggestedDiscount} selects the better of the member's tier discount and the activity's promotional cap via \texttt{Math.max} instead of stacking them, preventing unintended over-discounting.
+
+\subsection{Polymorphism}
+
+Polymorphism drives both hierarchies instead of switching on type strings:
+\begin{itemize}
+    \item \texttt{getAllPeople()} returns an unmodifiable \texttt{List<Person>} containing \texttt{Member}, \texttt{VipMember}, and \texttt{Coach} instances together. Calls to \texttt{getRole()}, \texttt{getDetails()}, and \texttt{toString()} dispatch dynamically to each runtime class.
+    \item \texttt{SportsActivity.compareTo(other)} invokes \texttt{calculateSessionFee()} dynamically on both objects, so \texttt{TeamSport} adds its \$15 referee fee, \texttt{FitnessClass} adds its \$10 extended-duration surcharge, and \texttt{SwimmingActivity} adds its \$12 heated-pool fee without any \texttt{instanceof} chain.
+    \item The JavaFX \texttt{Activities} table and payment auto-fill work strictly through \texttt{SportsActivity} references, checking \texttt{instanceof Discountable} only when a promotional discount action is requested.
+\end{itemize}
+
+\subsection{Adherence to Chapter~13 Class Design Guidelines}
+
+Table~\ref{tab:ch13} maps each guideline from Chapter~13 of the course textbook to specific design choices in this codebase.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Mapping Chapter~13 class design guidelines to concrete choices in the codebase.}
+    \label{tab:ch13}
+    \begin{tabularx}{\textwidth}{@{}L{3.6cm}Y@{}}
+        \toprule
+        \textbf{Guideline} & \textbf{How It Is Applied in This Project} \\
+        \midrule
+        Cohesion & Each class models one concept: \texttt{Schedule} checks time overlaps, \texttt{Payment} computes net totals and receipts, \texttt{GenericSorter} only sorts, and \texttt{SportsClubManager} enforces cross-entity rules. \\
+        \addlinespace[2pt]
+        Consistency & Every entity uses an immutable string \texttt{id} for \texttt{equals}/\texttt{hashCode}, defines readable \texttt{toString()}, validates eagerly in constructors/setters, and follows uniform ID prefixes (\texttt{MEM-}, \texttt{COA-}, \texttt{ACT-}, \texttt{SCH-}, \texttt{PAY-}). \\
+        \addlinespace[2pt]
+        Encapsulation & All fields are \texttt{private}. Collection getters return \texttt{Collections.unmodifiableSet/List} wrappers to block external mutation. \\
+        \addlinespace[2pt]
+        Clarity \& Completeness & Method names describe behavior directly (\texttt{overlapsWith}, \texttt{calculateSessionFee}, \texttt{upgradeToVip}). \texttt{SportsActivity} exposes \texttt{getAvailableSpots()} and \texttt{isFull()} alongside raw counts. \\
+        \addlinespace[2pt]
+        Instance vs.\ Static & Per-object attributes are instance fields. Pricing constants (\texttt{REFEREE\_FEE}, \texttt{EXTENDED\_SURCHARGE}, \texttt{HEATED\_POOL\_FEE}) and stateless utilities (\texttt{GenericSorter.sort}, \texttt{round}) are \texttt{static}. \\
+        \addlinespace[2pt]
+        Inheritance vs.\ Aggregation & \textit{Is-a} relationships use inheritance (\texttt{VipMember extends Member}). \textit{Has-a} relationships use aggregation (\texttt{Schedule} holds a \texttt{SportsActivity} and \texttt{Coach}; \texttt{Payment} holds a \texttt{Member} and optional \texttt{SportsActivity}). \\
+        \addlinespace[2pt]
+        Abstract Class vs.\ Interface & Shared state and invariants belong in abstract classes (\texttt{Person}, \texttt{SportsActivity}). Optional cross-cutting capabilities belong in interfaces (\texttt{Discountable}, \texttt{Comparable}). \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+% =========================================================================
+% 4. GENERIC SORTING OF SPORTS ACTIVITIES
+% =========================================================================
+\section{Generic Sorting of Sports Activities}
+
+The project requires sorting the primary object (\texttt{SportsActivity}) with a generic sort method. Rather than delegating to \texttt{Collections.sort}, \texttt{GenericSorter} (in \texttt{com.sportsclub.service}) implements a generic, stable \textbf{Merge Sort} with deterministic $O(n \log n)$ worst-case time complexity and an $O(n)$ auxiliary buffer.
+
+\subsection{Type Bounds and Overloads}
+
+\texttt{GenericSorter} is a \texttt{final} utility class with a private constructor and three public overloads (Listing~\ref{lst:sorter}). Using the bounded wildcard \texttt{<E extends Comparable<? super E>{}>} instead of \texttt{Comparable<E>} supports inheritance hierarchies: because \texttt{SportsActivity} implements \texttt{Comparable<SportsActivity>}, a typed list such as \texttt{List<TeamSport>} satisfies \texttt{Comparable<? super TeamSport>} even though it does not directly implement \texttt{Comparable<TeamSport>}.
+
+\begin{minipage}{\textwidth}
+\begin{lstlisting}[caption={Public signatures and stable merge step in \texttt{GenericSorter.java}.},label={lst:sorter}]
+public static <E extends Comparable<? super E>> void sort(List<E> list) {
+    validateList(list);
+    sort(list, Comparator.naturalOrder());
+}
+public static <E> void sort(List<E> list, Comparator<? super E> cmp) { ... }
+public static <E extends Comparable<? super E>> void sort(E[] array) { ... }
+
+// Core merge loop: <= 0 preserves relative order of equal keys (stability)
+int i = left, j = mid + 1, k = left;
+while (i <= mid && j <= right) {
+    if (comparator.compare(buffer.get(i), buffer.get(j)) <= 0) {
+        list.set(k++, buffer.get(i++));
+    } else {
+        list.set(k++, buffer.get(j++));
+    }
+}
+while (i <= mid) list.set(k++, buffer.get(i++));
+while (j <= right) list.set(k++, buffer.get(j++));
+\end{lstlisting}
+\end{minipage}
+
+Using \texttt{<= 0} guarantees stability: when two activities tie under a custom comparator (such as sorting only by fee), their original relative order is preserved. Input validation rejects \texttt{null} lists, arrays, comparators, or \texttt{null} elements early with explicit \texttt{IllegalArgumentException} messages.
+
+\subsection{Natural Ordering and Sorted Sample Data}
+
+\texttt{SportsActivity.compareTo(other)} defines a total, consistent natural order:
+\begin{enumerate}
+    \item \texttt{calculateSessionFee()} ascending (lowest session fee first);
+    \item \texttt{name} ascending, case-insensitive, if session fees tie;
+    \item \texttt{id} ascending as a final deterministic tie-breaker.
+\end{enumerate}
+
+Table~\ref{tab:sorted-activities} lists the six preloaded sample activities in the order returned by \texttt{getSortedActivities()}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Sample activities sorted naturally by \texttt{GenericSorter.sort} (session fee ascending).}
+    \label{tab:sorted-activities}
+    \begin{tabular}{@{}lllrrc@{}}
+        \toprule
+        \textbf{ID} & \textbf{Activity Name} & \textbf{Category} & \textbf{Base Fee} & \textbf{Session Fee} & \textbf{Discountable} \\
+        \midrule
+        \texttt{ACT-003} & Morning Yoga & Fitness Class & \$25.00 & \$25.00 & Up to 30\% \\
+        \texttt{ACT-004} & Basketball Scrimmage & Team Sport & \$30.00 & \$30.00 & No \\
+        \texttt{ACT-006} & Lap Swimming & Swimming & \$34.00 & \$34.00 & Up to 15\% \\
+        \texttt{ACT-005} & HIIT Bootcamp (75 min) & Fitness Class & \$28.00 & \$38.00 & Up to 25\% \\
+        \texttt{ACT-001} & Football League (ref.) & Team Sport & \$45.00 & \$60.00 & No \\
+        \texttt{ACT-002} & Heated Swimming & Swimming & \$55.00 & \$67.00 & Up to 20\% \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% =========================================================================
+% 5. EXCEPTION HANDLING & VALIDATION STRATEGY
+% =========================================================================
+\section{Exception Handling and Validation Strategy}
+
+The design separates malformed caller arguments from recoverable domain-rule failures. Value constraints (blank strings, invalid email format, non-positive fees, reversed schedule times, or \texttt{null} sort inputs) fail immediately with unchecked \texttt{IllegalArgumentException}. Domain-rule violations that the UI should catch and report use a checked hierarchy rooted at \texttt{ClubException} (Figure~\ref{fig:exceptions}).
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        exc/.style={rectangle,rounded corners=2pt,draw=Accent,line width=0.7pt,fill=white,minimum width=3.5cm,minimum height=0.82cm,align=center,font=\scriptsize\sffamily},
+        excbase/.style={exc,fill=CardFill,line width=0.85pt},
+        excrte/.style={exc,draw=Subtle,dashed,fill=CardFill}
+    ]
+        \node[excbase] (Exc) at (0,2.75) {\textbf{java.lang.Exception}\\\scriptsize (checked root)};
+        \node[excbase,minimum width=3.8cm] (Club) at (-2.4,1.35) {\textbf{ClubException}\\\scriptsize base domain exception};
+        \node[excrte,minimum width=4.05cm] (Rte) at (2.8,1.35) {\textbf{IllegalArgumentException}\\\scriptsize (unchecked input / invariants)};
+
+        \node[exc,minimum width=3.55cm] (NotFound) at (-6.05,-0.32) {\textbf{EntityNotFoundException}\\\scriptsize missing member/coach/act.};
+        \node[exc,minimum width=3.4cm] (Full) at (-2.4,-0.32) {\textbf{ActivityFullException}\\\scriptsize capacity reached};
+        \node[exc,minimum width=3.65cm] (Conflict) at (1.28,-0.32) {\textbf{ScheduleConflictException}\\\scriptsize coach/facility overlap};
+
+        \draw[extends] (Club.north) -- ++(0,0.28) -| ([xshift=-0.6cm]Exc.south);
+        \draw[extends,draw=Subtle,dashed] (Rte.north) -- ++(0,0.28) -| ([xshift=0.6cm]Exc.south);
+        \draw[extends] (NotFound.north) -- ++(0,0.44) -| ([xshift=-0.8cm]Club.south);
+        \draw[extends] (Full.north) -- (Club.south);
+        \draw[extends] (Conflict.north) -- ++(0,0.44) -| ([xshift=0.8cm]Club.south);
+
+        \node[anchor=west,font=\scriptsize\sffamily\color{Subtle}] at (3.75,-0.32) {
+            \begin{tabular}{@{}l@{}}
+                Note: \texttt{RuntimeException} sits\\between \texttt{Exception} and\\ \texttt{IllegalArgumentException}.
+            \end{tabular}
+        };
+    \end{tikzpicture}
+    \caption{Exception hierarchy separating checked domain failures from unchecked argument validation.}
+    \label{fig:exceptions}
+\end{figure}
+
+Three rules illustrate how the service layer preserves consistent state:
+\begin{itemize}
+    \item \textbf{Schedule overlap rule:} \texttt{Schedule.overlapsWith} evaluates half-open intervals:
+    \[
+        (\text{day}_1 = \text{day}_2) \;\land\; (\text{start}_1 < \text{end}_2) \;\land\; (\text{start}_2 < \text{end}_1).
+    \]
+    Back-to-back sessions (e.g., 09:00--10:00 and 10:00--11:00) return \texttt{false} and are permitted; any shared minute for the same coach or facility (case-insensitive) raises \texttt{ScheduleConflictException}.
+    \item \textbf{Referential delete guards:} \texttt{removeCoach} and \texttt{removeActivity} reject deletion with \texttt{ClubException} while referenced by any active schedule. \texttt{removeMember} cascades cleanly by unenrolling the member from every activity first.
+    \item \textbf{Bidirectional enrollment order:} \texttt{enrollMemberInActivity} validates and updates the activity side first (\texttt{enrollMember}), so capacity or duplicate errors throw \emph{before} \texttt{addEnrolledActivity} modifies the member object.
+\end{itemize}
+
+Table~\ref{tab:exceptions} lists each exception class, a typical trigger, and how the UI responds.
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \caption{Exception types, triggers, source layers, and UI recovery behavior.}
+    \label{tab:exceptions}
+    \begin{tabularx}{\textwidth}{@{}L{4.95cm}L{4.3cm}L{2.0cm}Y@{}}
+        \toprule
+        \textbf{Exception} & \textbf{Trigger Example} & \textbf{Layer} & \textbf{UI Behavior} \\
+        \midrule
+        \texttt{IllegalArgumentException} & Blank name, bad email, fee $\le 0$, invalid number or time parse & Model / UI & Error dialog; form stays open with input intact. \\
+        \addlinespace[2pt]
+        \texttt{ClubException} & Duplicate ID/email, already enrolled, double refund, delete referenced entity & Model / Service & Error dialog explaining the exact rule violated. \\
+        \addlinespace[2pt]
+        \texttt{EntityNotFoundException} & Unknown member, coach, activity, schedule, or payment ID & Service & Error dialog naming entity type and missing ID. \\
+        \addlinespace[2pt]
+        \texttt{ActivityFullException} & Enrolling when \texttt{enrolled == maxCapacity} & Model & Enrollment aborted; dialog shows capacity limit. \\
+        \addlinespace[2pt]
+        \texttt{ScheduleConflictException} & Overlapping time slot for same coach or facility & Service & Booking rejected; existing schedule untouched. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+% =========================================================================
+% 6. GRAPHICAL USER INTERFACE (JAVAFX)
+% =========================================================================
+\section{Graphical User Interface (JavaFX)}
+
+The desktop interface uses JavaFX~21.0.6 with a light CSS theme (\texttt{resources/styles/style.css}). A thin \texttt{Launcher} wrapper delegates to \texttt{SportsClubApp.main} so IntelliJ IDEA launches the window with no VM options. \texttt{SportsClubApp} preloads the sample dataset and mounts \texttt{MainWindow} (default $1050 \times 680$, minimum $920 \times 560$).
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[font=\scriptsize\sffamily]
+        % Outer window frame
+        \draw[draw=Accent,line width=0.9pt,fill=CodeBg,rounded corners=3pt] (0,0) rectangle (14.8,6.2);
+
+        % Top bar
+        \draw[fill=white,draw=RuleGray] (0.04,5.38) rectangle (14.76,6.16);
+        \node[anchor=west,font=\footnotesize\sffamily\bfseries\color{Accent}] at (0.35,5.77) {Sports Club Management System};
+        \node[anchor=east,font=\tiny\sffamily\color{Subtle}] at (12.65,5.77) {5 Members \enspace|\enspace 3 Coaches \enspace|\enspace 6 Activities \enspace|\enspace 4 Schedules \enspace|\enspace \$131.10};
+        \draw[fill=CodeBg,draw=RuleGray,rounded corners=2pt] (12.88,5.56) rectangle (14.52,5.98);
+        \node[font=\scriptsize\sffamily\color{Accent}] at (13.7,5.77) {Reset Demo};
+
+        % Tab strip
+        \foreach \x/\lbl/\act in {0.3/Activities/1, 2.2/Members/0, 4.1/Coaches/0, 6.0/Schedules/0, 7.9/Payments/0} {
+            \ifnum\act=1
+                \draw[fill=white,draw=Accent,line width=0.6pt] (\x,4.86) rectangle (\x+1.78,5.26);
+                \node[font=\scriptsize\sffamily\bfseries\color{Accent}] at (\x+0.89,5.06) {\lbl};
+            \else
+                \draw[fill=CodeBg!70!RuleGray,draw=RuleGray] (\x,4.86) rectangle (\x+1.78,5.22);
+                \node[font=\scriptsize\sffamily\color{Subtle}] at (\x+0.89,5.04) {\lbl};
+            \fi
+        }
+
+        % Main content panel
+        \draw[fill=white,draw=RuleGray] (0.28,0.68) rectangle (14.52,4.86);
+
+        % Search & sort bar
+        \draw[fill=CodeBg,draw=RuleGray,rounded corners=2pt] (0.55,4.24) rectangle (9.05,4.64);
+        \node[anchor=west,color=Subtle] at (0.75,4.44) {Search activity name or category...};
+        \draw[fill=CodeBg,draw=RuleGray,rounded corners=2pt] (9.22,4.24) rectangle (13.15,4.64);
+        \node[anchor=west,font=\tiny\sffamily\color{Accent}] at (9.4,4.44) {Fee Low $\to$ High (Comparable)};
+        \draw[fill=UiBlue,draw=UiBlue,rounded corners=2pt] (13.32,4.24) rectangle (14.25,4.64);
+        \node[color=white,font=\scriptsize\sffamily\bfseries] at (13.785,4.44) {Sort};
+
+        % Table mock with exact column x-positions
+        \draw[fill=CardFill,draw=RuleGray] (0.55,1.95) rectangle (14.25,4.08);
+        \draw[fill=CodeBg!90!RuleGray,draw=RuleGray] (0.55,3.68) rectangle (14.25,4.08);
+
+        \node[anchor=west,font=\scriptsize\sffamily\bfseries\color{Subtle}] at (0.75,3.88) {ID};
+        \node[anchor=west,font=\scriptsize\sffamily\bfseries\color{Subtle}] at (2.15,3.88) {Name};
+        \node[anchor=west,font=\scriptsize\sffamily\bfseries\color{Subtle}] at (5.65,3.88) {Category};
+        \node[anchor=west,font=\scriptsize\sffamily\bfseries\color{Subtle}] at (7.8,3.88) {Base Fee};
+        \node[anchor=west,font=\scriptsize\sffamily\bfseries\color{Subtle}] at (9.35,3.88) {Session Fee};
+        \node[anchor=west,font=\scriptsize\sffamily\bfseries\color{Subtle}] at (11.1,3.88) {Capacity};
+        \node[anchor=west,font=\scriptsize\sffamily\bfseries\color{Subtle}] at (12.45,3.88) {Discount};
+
+        % Row 1
+        \node[anchor=west,color=black!80] at (0.75,3.38) {ACT-003};
+        \node[anchor=west,color=black!80] at (2.15,3.38) {Morning Yoga};
+        \node[anchor=west,color=black!80] at (5.65,3.38) {Fitness Class};
+        \node[anchor=west,color=black!80] at (7.8,3.38) {\$25.00};
+        \node[anchor=west,color=black!80] at (9.35,3.38) {\$25.00};
+        \node[anchor=west,color=black!80] at (11.1,3.38) {1 / 20};
+        \node[anchor=west,color=black!80] at (12.45,3.38) {Up to 30\%};
+        \draw[RuleGray] (0.55,3.12) -- (14.25,3.12);
+
+        % Row 2
+        \node[anchor=west,color=black!80] at (0.75,2.82) {ACT-004};
+        \node[anchor=west,color=black!80] at (2.15,2.82) {Basketball Scrimmage};
+        \node[anchor=west,color=black!80] at (5.65,2.82) {Team Sport};
+        \node[anchor=west,color=black!80] at (7.8,2.82) {\$30.00};
+        \node[anchor=west,color=black!80] at (9.35,2.82) {\$30.00};
+        \node[anchor=west,color=black!80] at (11.1,2.82) {0 / 10};
+        \node[anchor=west,color=black!80] at (12.45,2.82) {No};
+        \draw[RuleGray] (0.55,2.56) -- (14.25,2.56);
+
+        % Row 3
+        \node[anchor=west,color=black!80] at (0.75,2.26) {ACT-006};
+        \node[anchor=west,color=black!80] at (2.15,2.26) {Lap Swimming};
+        \node[anchor=west,color=black!80] at (5.65,2.26) {Swimming};
+        \node[anchor=west,color=black!80] at (7.8,2.26) {\$34.00};
+        \node[anchor=west,color=black!80] at (9.35,2.26) {\$34.00};
+        \node[anchor=west,color=black!80] at (11.1,2.26) {0 / 10};
+        \node[anchor=west,color=black!80] at (12.45,2.26) {Up to 15\%};
+
+        % Inline add row
+        \draw[fill=CodeBg,draw=RuleGray,rounded corners=2pt] (0.55,1.38) rectangle (12.25,1.78);
+        \node[anchor=west,color=Subtle] at (0.75,1.58) {[Type v] \quad [Name] \quad [Base Fee] \quad [Capacity] \quad [Subtype field] \quad [x] Subtype flag};
+        \draw[fill=UiBlue,draw=UiBlue,rounded corners=2pt] (12.45,1.38) rectangle (14.25,1.78);
+        \node[color=white,font=\scriptsize\sffamily\bfseries] at (13.35,1.58) {Add Activity};
+
+        % Action buttons row
+        \foreach \x/\w/\lbl in {0.55/1.4/Details, 2.12/2.2/Apply Discount, 4.48/2.1/Enroll Member, 6.75/2.35/Unenroll Member} {
+            \draw[fill=CodeBg,draw=RuleGray,rounded corners=2pt] (\x,0.85) rectangle (\x+\w,1.22);
+            \node[color=Accent,font=\scriptsize\sffamily] at (\x+\w/2,1.035) {\lbl};
+        }
+        \draw[fill=UiRed,draw=UiRed,rounded corners=2pt] (9.27,0.85) rectangle (10.55,1.22);
+        \node[color=white,font=\scriptsize\sffamily\bfseries] at (9.91,1.035) {Delete};
+
+        % Status bar
+        \draw[fill=white,draw=RuleGray] (0.04,0.04) rectangle (14.76,0.5);
+        \node[anchor=west,color=Subtle] at (0.35,0.27) {Sorted via GenericSorter: Fee Low $\to$ High (Comparable)};
+    \end{tikzpicture}
+    \caption{Wireframe schematic of \texttt{MainWindow} showing the \texttt{Activities} tab layout and shared chrome.}
+    \label{fig:ui}
+\end{figure}
+
+Each tab exposes direct CRUD controls and domain dialogs:
+\begin{itemize}
+    \item \textbf{Activities:} Live search (name or category), sort selector wired to \texttt{GenericSorter} (\textit{Fee Low$\to$High}, \textit{Name A--Z}, \textit{Fee High$\to$Low}), dynamic form bar that switches extra field and checkbox labels per subtype, plus Details, Apply Discount, Enroll, Unenroll, and Delete actions.
+    \item \textbf{Members:} Add Regular or VIP members (discount input toggles with the VIP checkbox), view profile and enrolled activity list, upgrade Regular$\to$VIP, demote VIP$\to$Regular, and delete with automatic unenrollment cleanup.
+    \item \textbf{Coaches:} Add and delete coaches with specialization and hourly rate; deletion is blocked while assigned to any schedule.
+    \item \textbf{Schedules:} Assign activity, coach, weekday, \texttt{HH:mm} start/end times, and facility with immediate conflict feedback.
+    \item \textbf{Payments:} Displays paid revenue and refunded total, auto-fills gross fee, suggested discount, and description when selections change, prints text receipts, and supports one-time refunds.
+\end{itemize}
+
+\textbf{Cross-tab refresh safeguard:} Switching tabs or mutating records calls \texttt{refreshAll()}. After upgrading or demoting a member, a \texttt{ComboBox} in the Payments tab would otherwise keep holding the previous \texttt{Member} object reference instead of the new \texttt{VipMember} instance. \texttt{MainWindow.syncComboBox} rebinds each dropdown's selection by entity ID against the manager's fresh list, while a \texttt{refreshing} flag suppresses recursive \texttt{onAction} listeners during the update.
+
+% =========================================================================
+% 7. TESTING & VERIFICATION
+% =========================================================================
+\section{Testing and Verification}
+
+The test suite contains 30 JUnit~5.12.1 unit tests in three classes (Table~\ref{tab:tests}), executing directly against \texttt{model} and \texttt{service} with no GUI dependency.
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \caption{JUnit~5 test suite coverage (30 \texttt{@Test} methods total).}
+    \label{tab:tests}
+    \begin{tabularx}{\textwidth}{@{}L{4.25cm}cY@{}}
+        \toprule
+        \textbf{Test Class} & \textbf{Tests} & \textbf{Key Behaviors and Edge Cases Verified} \\
+        \midrule
+        \texttt{GenericSorterTest} & 8 & Natural sorting of \texttt{List<SportsActivity>} and \texttt{SportsActivity[]}; generic sorting of \texttt{Integer[]} and \texttt{List<String>}; custom descending fee \texttt{Comparator}; stability on tied fees (Yoga before Basketball at \$25); empty, single-element, and reverse-sorted inputs; \texttt{null} list, array, comparator, and element rejection. \\
+        \addlinespace[2pt]
+        \texttt{ModelHierarchyTest} & 12 & Polymorphic \texttt{List<Person>} dispatch; \texttt{VipMember} 5--50\% bounds; blank name, email, and rate validation; \texttt{TeamSport} referee fee and non-\texttt{Discountable} contract; \texttt{FitnessClass} extended surcharge and discount cap; \texttt{SwimmingActivity} heated-pool surcharge and depth bounds; enrollment capacity, duplicates, and immutability; \texttt{compareTo} order and null check; full \texttt{Schedule} overlap matrix (exact, partial, contained, adjacent, other day, null); invalid times; \texttt{Payment} net calculation, receipt text, double-refund guard, and validation. \\
+        \addlinespace[2pt]
+        \texttt{SportsClubManagerTest} & 10 & Case-insensitive duplicate email check and \texttt{EntityNotFoundException} lookups; \texttt{upgradeToVip} and \texttt{demoteToRegular} preserving ID and enrollments (plus re-upgrade); bidirectional enrollment and removal cleanup; coach and facility conflicts with adjacent slots allowed; delete guards for scheduled coach/activity; payments, refunds, revenue totals, and suggested discount; \texttt{getSortedActivities}, \texttt{getAllPeople}, and unmodifiable views; collision-skipping \texttt{nextMemberId()}; conflict-free \texttt{loadSampleData()}. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\textbf{Sample dataset verification:} \texttt{loadSampleData()} seeds 5 members (3 Regular, 2 VIP), 3 coaches, 6 activities, 4 non-overlapping schedules, and 4 payments:
+\begin{itemize}
+    \item \texttt{PAY-001} (Omar Hassan, Football League): \$60.00, 0\% discount $\to$ \$60.00 (\texttt{PAID}).
+    \item \texttt{PAY-002} (Karim El-Sayed, Heated Swimming): \$67.00, 20\% VIP $\to$ \$53.60 (\texttt{PAID}).
+    \item \texttt{PAY-003} (Salma Mansour, Morning Yoga): \$25.00, 30\% promo $\to$ \$17.50 (\texttt{PAID}).
+    \item \texttt{PAY-004} (Laila Fouad, Membership Fee): \$120.00, 25\% VIP $\to$ \$90.00 (\texttt{REFUNDED}).
+\end{itemize}
+The resulting initial balances are exactly \textbf{\$131.10} paid revenue and \textbf{\$90.00} refunded. Run the suite from IntelliJ IDEA (\textit{Run 'All Tests'} on \texttt{src/test/java}) or via \texttt{mvn test} when Maven is installed.
+
+% =========================================================================
+% 8. EXTENSIBILITY & FUTURE WORK
+% =========================================================================
+\section{Extensibility and Minimal-Change Extensions}
+
+To support discussion of extensions during project evaluation, Table~\ref{tab:extensions} lists five concrete changes and identifies the exact files affected.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Minimal-change extension paths supported by the current design.}
+    \label{tab:extensions}
+    \begin{tabularx}{\textwidth}{@{}L{4.2cm}Y@{}}
+        \toprule
+        \textbf{Requested Extension} & \textbf{Changes Required} \\
+        \midrule
+        New activity type (e.g., \texttt{MartialArtsClass}) & Add one class extending \texttt{SportsActivity} (optionally implementing \texttt{Discountable}). \texttt{GenericSorter}, \texttt{SportsClubManager}, \texttt{Schedule}, and \texttt{Payment} require zero edits. Only one \texttt{switch} branch in \texttt{MainWindow} exposes it in the form. \\
+        \addlinespace[2pt]
+        New person role (e.g., \texttt{StaffMember}) & Add one subclass of \texttt{Person} implementing \texttt{getRole()} and \texttt{getDetails()}. \texttt{getAllPeople()} supports it immediately. \\
+        \addlinespace[2pt]
+        New discountable entity (e.g., \texttt{EquipmentRental}) & Implement \texttt{Discountable}. \texttt{SportsClubManager.applyDiscount} works unchanged because it depends only on the interface. \\
+        \addlinespace[2pt]
+        Additional sort criterion (e.g., available spots) & Add one \texttt{Comparator<SportsActivity>} option in \texttt{MainWindow.refreshActivities()} and pass it to \texttt{GenericSorter.sort(list, cmp)}. Neither \texttt{SportsActivity} nor \texttt{GenericSorter} changes. \\
+        \addlinespace[2pt]
+        Persistent storage (JSON or SQLite) & Introduce a repository interface behind \texttt{SportsClubManager}'s \texttt{LinkedHashMap} fields, leaving \texttt{model}, \texttt{exception}, \texttt{GenericSorter}, and \texttt{MainWindow} unchanged. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Additional future improvements include member-level schedule conflict checks (blocking enrollment in two overlapping sessions), CSV receipt export, and role-based authentication if the application expands beyond single-desk administration.
+
+% =========================================================================
+% 9. CONCLUSION
+% =========================================================================
+\section{Conclusion}
+
+The Sports Club Management System satisfies the Fall~2026 CSE~331s/339s specification while keeping the codebase compact and straightforward to read. Abstract superclasses (\texttt{Person}, \texttt{SportsActivity}), concrete inheritance (\texttt{Member}~$\to$~\texttt{VipMember}), selective interface realization (\texttt{Discountable}), and polymorphic pricing work cleanly alongside a custom generic stable Merge Sort (\texttt{GenericSorter}) and a checked domain exception hierarchy (\texttt{ClubException}). Separating pure Java domain logic from the 5-tab JavaFX interface keeps the core behavior covered by 30 focused JUnit~5 tests and open to small, isolated extensions.
+
+\end{document}
