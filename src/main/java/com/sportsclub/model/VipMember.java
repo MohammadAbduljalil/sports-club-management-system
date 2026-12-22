@@ -18,7 +18,7 @@ public class VipMember extends Member {
     }
 
     public void setDiscountRate(double discountRate) {
-        if (Double.isNaN(discountRate) || discountRate < 5.0 || discountRate > 50.0) {
+        if (discountRate < 5.0 || discountRate > 50.0) {
             throw new IllegalArgumentException("VIP discount rate must be between 5% and 50%.");
         }
         this.discountRate = discountRate;

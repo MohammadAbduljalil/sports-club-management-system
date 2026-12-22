@@ -191,10 +191,10 @@ class SportsClubManagerTest {
     }
 
     @Test
-    @DisplayName("nextMemberId skips manually registered IDs to prevent collisions")
-    void nextMemberIdSkipsCollisions() throws ClubException {
+    @DisplayName("nextMemberId generates sequential formatted IDs")
+    void nextMemberIdGeneratesSequentialIds() {
         SportsClubManager fresh = new SportsClubManager();
-        fresh.addMember(new Member("MEM-001", "Manual", "manual@club.edu", "0100-000"));
+        assertEquals("MEM-001", fresh.nextMemberId());
         assertEquals("MEM-002", fresh.nextMemberId());
     }
 

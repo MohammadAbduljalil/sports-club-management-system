@@ -1,8 +1,7 @@
 package com.sportsclub.model;
 
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Concrete superclass representing a regular club member.
@@ -10,7 +9,7 @@ import java.util.Set;
  */
 public class Member extends Person {
 
-    private final Set<String> enrolledActivityIds = new LinkedHashSet<>();
+    private final List<String> enrolledActivityIds = new ArrayList<>();
 
     public Member(String id, String name, String email, String phone) {
         super(id, name, email, phone);
@@ -24,8 +23,8 @@ public class Member extends Person {
         return 0.0;
     }
 
-    public Set<String> getEnrolledActivityIds() {
-        return Collections.unmodifiableSet(enrolledActivityIds);
+    public List<String> getEnrolledActivityIds() {
+        return List.copyOf(enrolledActivityIds);
     }
 
     public int getEnrolledCount() {
@@ -37,7 +36,11 @@ public class Member extends Person {
     }
 
     public boolean addEnrolledActivity(String activityId) {
-        return enrolledActivityIds.add(requireNonBlank(activityId, "Activity ID"));
+        String cleanId = requireNonBlank(activityId, "Activity ID");
+        if (enrolledActivityIds.contains(cleanId)) {
+            return false;
+        }
+        return enrolledActivityIds.add(cleanId);
     }
 
     public boolean removeEnrolledActivity(String activityId) {

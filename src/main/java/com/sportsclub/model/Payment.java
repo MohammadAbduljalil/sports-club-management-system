@@ -3,8 +3,6 @@ package com.sportsclub.model;
 import com.sportsclub.exception.ClubException;
 
 import java.time.LocalDate;
-import java.util.Locale;
-import java.util.Objects;
 
 /**
  * Represents a club payment transaction with discount calculation, receipt formatting, and refund support.
@@ -36,10 +34,10 @@ public class Payment {
         if (method == null) {
             throw new IllegalArgumentException("Payment method cannot be null.");
         }
-        if (Double.isNaN(grossAmount) || Double.isInfinite(grossAmount) || grossAmount <= 0.0) {
+        if (grossAmount <= 0.0) {
             throw new IllegalArgumentException("Gross amount must be greater than 0.");
         }
-        if (Double.isNaN(discountPercent) || discountPercent < 0.0 || discountPercent > 100.0) {
+        if (discountPercent < 0.0 || discountPercent > 100.0) {
             throw new IllegalArgumentException("Discount percent must be between 0 and 100.");
         }
         if (description == null || description.trim().isEmpty()) {
@@ -108,7 +106,7 @@ public class Payment {
     }
 
     public String getReceipt() {
-        return String.format(Locale.ROOT,
+        return String.format(
                 """
                 ====================================
                    SPORTS CLUB PAYMENT RECEIPT
@@ -131,21 +129,5 @@ public class Payment {
                 activity != null ? activity.getName() : "Membership Fee",
                 description, method,
                 grossAmount, discountPercent, calculateNetAmount());
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if (!(obj instanceof Payment other)) {
-            return false;
-        }
-        return Objects.equals(this.id, other.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
     }
 }

@@ -3,7 +3,6 @@ package com.sportsclub.model;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Objects;
 
 /**
  * Represents a weekly scheduled session linking an activity, coach, time slot, and facility.
@@ -92,22 +91,6 @@ public class Schedule {
 
     public String getTimeRange() {
         return startTime.format(TIME_FMT) + " - " + endTime.format(TIME_FMT);
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if (!(obj instanceof Schedule other)) {
-            return false;
-        }
-        return Objects.equals(this.id, other.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
     }
 
     @Override

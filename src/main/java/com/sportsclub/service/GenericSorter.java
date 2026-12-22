@@ -14,7 +14,6 @@ public final class GenericSorter {
     }
 
     public static <E extends Comparable<? super E>> void sort(List<E> list) {
-        validateList(list);
         sort(list, Comparator.naturalOrder());
     }
 
@@ -34,16 +33,7 @@ public final class GenericSorter {
         if (array == null) {
             throw new IllegalArgumentException("Array cannot be null.");
         }
-        for (int i = 0; i < array.length; i++) {
-            if (array[i] == null) {
-                throw new IllegalArgumentException("Array contains null at index " + i + ".");
-            }
-        }
-        if (array.length <= 1) {
-            return;
-        }
-        E[] buffer = Arrays.copyOf(array, array.length);
-        mergeSortArray(array, buffer, 0, array.length - 1);
+        sort(Arrays.asList(array));
     }
 
     private static <E> void validateList(List<E> list) {
@@ -85,34 +75,6 @@ public final class GenericSorter {
         }
         while (j <= right) {
             list.set(k++, buffer.get(j++));
-        }
-    }
-
-    private static <E extends Comparable<? super E>> void mergeSortArray(E[] array, E[] buffer, int left, int right) {
-        if (left >= right) {
-            return;
-        }
-        int mid = left + (right - left) / 2;
-        mergeSortArray(array, buffer, left, mid);
-        mergeSortArray(array, buffer, mid + 1, right);
-
-        System.arraycopy(array, left, buffer, left, right - left + 1);
-
-        int i = left;
-        int j = mid + 1;
-        int k = left;
-        while (i <= mid && j <= right) {
-            if (buffer[i].compareTo(buffer[j]) <= 0) {
-                array[k++] = buffer[i++];
-            } else {
-                array[k++] = buffer[j++];
-            }
-        }
-        while (i <= mid) {
-            array[k++] = buffer[i++];
-        }
-        while (j <= right) {
-            array[k++] = buffer[j++];
         }
     }
 }

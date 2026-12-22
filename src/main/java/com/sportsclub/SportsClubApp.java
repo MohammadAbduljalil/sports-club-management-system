@@ -24,7 +24,7 @@ public class SportsClubApp extends Application {
             scene.getStylesheets().add(css.toExternalForm());
         }
 
-        stage.setTitle("Sports Club Management System");
+        stage.setTitle("Spectacular Club of Rivia");
         stage.setMinWidth(920);
         stage.setMinHeight(560);
         stage.setScene(scene);

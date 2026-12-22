@@ -1,8 +1,5 @@
 package com.sportsclub.model;
 
-import java.util.Locale;
-import java.util.Objects;
-
 /**
  * Abstract superclass representing any person in the sports club (members and coaches).
  */
@@ -60,27 +57,12 @@ public abstract class Person {
     }
 
     private static String validateEmail(String email) {
-        String clean = requireNonBlank(email, "Email").toLowerCase(Locale.ROOT);
-        if (!clean.contains("@") || !clean.contains(".") || clean.startsWith("@") || clean.endsWith(".")) {
+        String clean = requireNonBlank(email, "Email").toLowerCase();
+        int at = clean.indexOf('@');
+        if (at <= 0 || clean.indexOf('.', at) <= at + 1 || clean.endsWith(".")) {
             throw new IllegalArgumentException("Email must be a valid address (e.g., name@club.edu).");
         }
         return clean;
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if (!(obj instanceof Person other)) {
-            return false;
-        }
-        return Objects.equals(this.id, other.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
     }
 
     @Override

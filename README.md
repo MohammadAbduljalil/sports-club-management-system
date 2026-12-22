@@ -5,7 +5,7 @@
 
 A clean, compact Object-Oriented **Sports Club Management System** demonstrating abstract & concrete inheritance, an interface (`Discountable`), polymorphism, generic sorting (`GenericSorter`), custom checked exceptions, a simple 5-tab JavaFX GUI, and focused JUnit 5 unit tests.
 
-> [Google Slides Presentation](https://docs.google.com/presentation/d/160GrtyHvlswf39UyxdMyGdCMXef7f992FZbA7JWp-eo/edit?usp=sharing)
+> [Google Slides Presentation](https://docs.google.com/presentation/d/1rpe_9BqRp964I7EC0RWqurQ5ehWkDSdrncTIQnSkvQs/edit)
 
 ---
 ## Members
@@ -20,6 +20,55 @@ A clean, compact Object-Oriented **Sports Club Management System** demonstrating
 
 ```mermaid
 classDiagram
+    %% Entry & UI (com.sportsclub, com.sportsclub.ui)
+    class Launcher {
+        <<final>>
+        +main(String[]) void
+    }
+
+    class SportsClubApp {
+        +start(Stage) void
+        +main(String[]) void
+    }
+
+    class MainWindow {
+        -manager: SportsClubManager
+        -activitiesTable: TableView~SportsActivity~
+        -membersTable: TableView~Member~
+        -coachesTable: TableView~Coach~
+        -schedulesTable: TableView~Schedule~
+        -paymentsTable: TableView~Payment~
+        +MainWindow(SportsClubManager)
+    }
+
+    %% Service (com.sportsclub.service)
+    class SportsClubManager {
+        -members: List~Member~
+        -coaches: List~Coach~
+        -activities: List~SportsActivity~
+        -schedules: List~Schedule~
+        -payments: List~Payment~
+        +upgradeToVip(String, double) VipMember
+        +demoteToRegular(String) Member
+        +enrollMemberInActivity(String, String) void
+        +getSortedActivities() List~SportsActivity~
+        +applyDiscount(Discountable, double) double
+        +loadSampleData() void
+    }
+
+    class GenericSorter {
+        <<final>>
+        +sort(List~E~)$ void
+        +sort(List~E~, Comparator)$ void
+        +sort(E[])$ void
+    }
+
+    %% Domain Model (com.sportsclub.model)
+    class Comparable~T~ {
+        <<interface>>
+        +compareTo(T) int
+    }
+
     class Person {
         <<abstract>>
         -id: String
@@ -31,7 +80,7 @@ classDiagram
     }
 
     class Member {
-        -enrolledActivityIds: Set~String~
+        -enrolledActivityIds: List~String~
         +getTier() String
         +getDiscountRate() double
     }
@@ -51,7 +100,8 @@ classDiagram
         -name: String
         -baseFee: double
         -maxCapacity: int
-        -enrolledMemberIds: Set~String~
+        -enrolledMemberIds: List~String~
+        +enrollMember(String) void
         +calculateSessionFee()* double
         +getCategory()* String
         +compareTo(SportsActivity) int
@@ -87,6 +137,7 @@ classDiagram
         -endTime: LocalTime
         -facility: String
         +overlapsWith(Schedule) boolean
+        +getTimeRange() String
     }
 
     class Payment {
@@ -100,20 +151,76 @@ classDiagram
         +getReceipt() String
     }
 
+    class PaymentMethod {
+        <<enumeration>>
+        CASH
+        CARD
+        ONLINE
+    }
+
+    %% Exceptions (com.sportsclub.exception)
+    class Exception {
+        <<JDK>>
+    }
+
+    class ClubException {
+        +ClubException(String)
+        +ClubException(String, Throwable)
+    }
+
+    class EntityNotFoundException {
+        +EntityNotFoundException(String, String)
+    }
+
+    class ActivityFullException {
+        +ActivityFullException(String, int)
+    }
+
+    class ScheduleConflictException {
+        +ScheduleConflictException(String)
+    }
+
+    %% Entry & UI relationships
+    Launcher ..> SportsClubApp : launches
+    SportsClubApp ..> SportsClubManager : creates
+    SportsClubApp ..> MainWindow : mounts
+    MainWindow --> SportsClubManager
+    MainWindow ..> GenericSorter : uses
+    MainWindow ..> ClubException : catches
+
+    %% Service relationships
+    SportsClubManager o-- Member
+    SportsClubManager o-- Coach
+    SportsClubManager o-- SportsActivity
+    SportsClubManager o-- Schedule
+    SportsClubManager o-- Payment
+    SportsClubManager ..> GenericSorter : uses
+    SportsClubManager ..> Discountable : uses
+    SportsClubManager ..> ClubException : throws
+
+    %% Domain model relationships
     Person <|-- Member
     Member <|-- VipMember
     Person <|-- Coach
-
+    Comparable <|.. SportsActivity
     SportsActivity <|-- TeamSport
     SportsActivity <|-- FitnessClass
     SportsActivity <|-- SwimmingActivity
-    FitnessClass ..|> Discountable
-    SwimmingActivity ..|> Discountable
-
+    Discountable <|.. FitnessClass
+    Discountable <|.. SwimmingActivity
     Schedule --> SportsActivity
     Schedule --> Coach
     Payment --> Member
     Payment --> SportsActivity
+    Payment *-- PaymentMethod
+    SportsActivity ..> ActivityFullException : throws
+    Payment ..> ClubException : throws
+
+    %% Exception hierarchy
+    Exception <|-- ClubException
+    ClubException <|-- EntityNotFoundException
+    ClubException <|-- ActivityFullException
+    ClubException <|-- ScheduleConflictException
 ```
 
 ---

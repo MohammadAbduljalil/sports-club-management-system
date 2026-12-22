@@ -14,10 +14,10 @@ public class SwimmingActivity extends SportsActivity implements Discountable {
     public SwimmingActivity(String id, String name, double baseFee, int maxCapacity,
                             double poolDepthMeters, boolean heatedPool, double maxDiscount) {
         super(id, name, baseFee, maxCapacity);
-        if (Double.isNaN(poolDepthMeters) || poolDepthMeters < 0.5 || poolDepthMeters > 10.0) {
+        if (poolDepthMeters < 0.5 || poolDepthMeters > 10.0) {
             throw new IllegalArgumentException("Pool depth must be between 0.5 and 10.0 meters.");
         }
-        if (Double.isNaN(maxDiscount) || maxDiscount < 0.0 || maxDiscount > 40.0) {
+        if (maxDiscount < 0.0 || maxDiscount > 40.0) {
             throw new IllegalArgumentException("Max discount must be between 0% and 40%.");
         }
         this.poolDepthMeters = poolDepthMeters;
@@ -40,7 +40,7 @@ public class SwimmingActivity extends SportsActivity implements Discountable {
 
     @Override
     public double calculateDiscountedFee(double discountPercent) {
-        if (Double.isNaN(discountPercent) || discountPercent < 0.0 || discountPercent > maxDiscount) {
+        if (discountPercent < 0.0 || discountPercent > maxDiscount) {
             throw new IllegalArgumentException("Discount must be between 0% and " + maxDiscount + "%.");
         }
         return round(calculateSessionFee() * (1.0 - discountPercent / 100.0));

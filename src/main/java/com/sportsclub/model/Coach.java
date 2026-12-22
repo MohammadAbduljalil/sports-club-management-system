@@ -1,7 +1,5 @@
 package com.sportsclub.model;
 
-import java.util.Locale;
-
 /**
  * Represents a club coach extending {@link Person}.
  */
@@ -29,7 +27,7 @@ public class Coach extends Person {
     }
 
     public void setHourlyRate(double hourlyRate) {
-        if (Double.isNaN(hourlyRate) || Double.isInfinite(hourlyRate) || hourlyRate <= 0.0) {
+        if (hourlyRate <= 0.0) {
             throw new IllegalArgumentException("Hourly rate must be greater than 0.");
         }
         this.hourlyRate = Math.round(hourlyRate * 100.0) / 100.0; // Only 2 decimal places
@@ -42,7 +40,7 @@ public class Coach extends Person {
 
     @Override
     public String getDetails() {
-        return String.format(Locale.ROOT,
+        return String.format(
                 "ID: %s | %s (Coach)%nEmail: %s | Phone: %s%nSpecialization: %s | Hourly Rate: $%.2f",
                 getId(), getName(), getEmail(), getPhone(), specialization, hourlyRate);
     }

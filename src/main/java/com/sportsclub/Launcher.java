@@ -9,6 +9,6 @@ public final class Launcher {
     }
 
     public static void main(String[] args) {
-        SportsClubApp.main(args);
+        SportsClubApp.main(args); // I don't know why this works, but it does
     }
 }

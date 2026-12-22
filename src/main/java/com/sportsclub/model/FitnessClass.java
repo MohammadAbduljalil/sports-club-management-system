@@ -20,7 +20,7 @@ public class FitnessClass extends SportsActivity implements Discountable {
         if (durationMinutes < 15 || durationMinutes > 180) {
             throw new IllegalArgumentException("Duration must be between 15 and 180 minutes.");
         }
-        if (Double.isNaN(maxDiscount) || maxDiscount < 0.0 || maxDiscount > 50.0) {
+        if (maxDiscount < 0.0 || maxDiscount > 50.0) {
             throw new IllegalArgumentException("Max discount must be between 0% and 50%.");
         }
         this.studio = studio.trim();
@@ -43,7 +43,7 @@ public class FitnessClass extends SportsActivity implements Discountable {
 
     @Override
     public double calculateDiscountedFee(double discountPercent) {
-        if (Double.isNaN(discountPercent) || discountPercent < 0.0 || discountPercent > maxDiscount) {
+        if (discountPercent < 0.0 || discountPercent > maxDiscount) {
             throw new IllegalArgumentException("Discount must be between 0% and " + maxDiscount + "%.");
         }
         return round(calculateSessionFee() * (1.0 - discountPercent / 100.0));

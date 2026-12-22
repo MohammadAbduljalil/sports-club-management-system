@@ -3,11 +3,8 @@ package com.sportsclub.model;
 import com.sportsclub.exception.ActivityFullException;
 import com.sportsclub.exception.ClubException;
 
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Abstract superclass representing a sports activity offered by the club.
@@ -19,7 +16,7 @@ public abstract class SportsActivity implements Comparable<SportsActivity> {
     private String name;
     private double baseFee;
     private int maxCapacity;
-    private final Set<String> enrolledMemberIds = new LinkedHashSet<>();
+    private final List<String> enrolledMemberIds = new ArrayList<>();
 
     protected SportsActivity(String id, String name, double baseFee, int maxCapacity) {
         this.id = requireNonBlank(id, "Activity ID");
@@ -45,7 +42,7 @@ public abstract class SportsActivity implements Comparable<SportsActivity> {
     }
 
     public void setBaseFee(double baseFee) {
-        if (Double.isNaN(baseFee) || Double.isInfinite(baseFee) || baseFee <= 0.0) {
+        if (baseFee <= 0.0) {
             throw new IllegalArgumentException("Base fee must be greater than 0.");
         }
         this.baseFee = round(baseFee);
@@ -84,8 +81,8 @@ public abstract class SportsActivity implements Comparable<SportsActivity> {
         return memberId != null && enrolledMemberIds.contains(memberId);
     }
 
-    public Set<String> getEnrolledMemberIds() {
-        return Collections.unmodifiableSet(enrolledMemberIds);
+    public List<String> getEnrolledMemberIds() {
+        return List.copyOf(enrolledMemberIds);
     }
 
     public int getEnrolledCount() {
@@ -93,7 +90,7 @@ public abstract class SportsActivity implements Comparable<SportsActivity> {
     }
 
     public int getAvailableSpots() {
-        return Math.max(0, maxCapacity - enrolledMemberIds.size());
+        return maxCapacity - enrolledMemberIds.size();
     }
 
     public boolean isFull() {
@@ -107,7 +104,7 @@ public abstract class SportsActivity implements Comparable<SportsActivity> {
     public abstract String getExtraDetails();
 
     public String getDetails() {
-        return String.format(Locale.ROOT,
+        return String.format(
                 "ID: %s%nName: %s%nCategory: %s%nBase Fee: $%.2f%nSession Fee: $%.2f%nCapacity: %d / %d (%d spots left)%n%s",
                 id, name, getCategory(), baseFee, calculateSessionFee(),
                 enrolledMemberIds.size(), maxCapacity, getAvailableSpots(), getExtraDetails());
@@ -141,23 +138,7 @@ public abstract class SportsActivity implements Comparable<SportsActivity> {
     }
 
     @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if (!(obj instanceof SportsActivity other)) {
-            return false;
-        }
-        return Objects.equals(this.id, other.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
-    }
-
-    @Override
     public String toString() {
-        return String.format(Locale.ROOT, "%s (%s - $%.2f)", name, getCategory(), calculateSessionFee());
+        return String.format("%s (%s - $%.2f)", name, getCategory(), calculateSessionFee());
     }
 }
