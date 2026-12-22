@@ -5,7 +5,7 @@
 
 A clean, compact Object-Oriented **Sports Club Management System** demonstrating abstract & concrete inheritance, an interface (`Discountable`), polymorphism, generic sorting (`GenericSorter`), custom checked exceptions, a simple 5-tab JavaFX GUI, and focused JUnit 5 unit tests.
 
-> [Google Slides Presentation](https://docs.google.com/presentation/d/160GrtyHvlswf39UyxdMyGdCMXef7f992FZbA7JWp-eo/edit?slide=id.slide_1797934486817966392_280#slide=id.slide_1797934486817966392_280)
+> [Google Slides Presentation](https://docs.google.com/presentation/d/160GrtyHvlswf39UyxdMyGdCMXef7f992FZbA7JWp-eo/edit?usp=sharing)
 
 ---
 ## Members
